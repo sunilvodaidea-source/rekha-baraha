@@ -60,7 +60,16 @@ scrolling:touch;scroll-behavior:smooth}
 .time{font-size:13px;color:#888;margin-bottom:12px}
 .card h2{font-size:18px;line-height:1.5;margin-bottom:10px;font-weight:600}
 .card p{font-size:16px;line-height:1.9;white-space:pre-line}
-.card img.post-img{width:100%;border-radius:10px;margin-top:12px}
+.card img.post-img{
+  display:block;
+  width:100%;
+  max-width:620px;
+  max-height:420px;
+  height:auto;
+  object-fit:contain;
+  margin:12px auto;
+  border-radius:10px;
+}
 input,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;margin-top:8px;font-size:15px;font-family:inherit;background:#fff}
 .btn{background:#4a2c14;color:#fff;border:none;padding:9px 18px;border-radius:20px;font-size:14px;cursor:pointer}
 .warn{background:#fff3cd;color:#856404;padding:10px;border-radius:8px;margin-top:8px;display:none;font-size:14px}
@@ -73,7 +82,16 @@ input,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;m
 .comments div{background:#f7f4f1;padding:7px 10px;border-radius:10px;margin-top:6px;font-size:14px}
 .cmt-row{display:flex;gap:6px;margin-top:8px}
 .cmt-row input{margin:0}
-.preview{width:100%;border-radius:10px;margin-top:8px;display:none;max-height:300px;object-fit:cover}
+.preview{
+  display:none;
+  width:100%;
+  max-width:620px;
+  max-height:300px;
+  height:auto;
+  object-fit:contain;
+  margin:8px auto;
+  border-radius:10px;
+}
 .admin-only{display:none}
 body.admin .admin-only{display:block}
 #photoInfo{font-size:13px;color:#666;margin-top:6px}
