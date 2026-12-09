@@ -9,15 +9,15 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:Georgia,'Noto Sans Kannada',system-ui,sans-serif;background:#faf9f7;color:#222;height:100vh;overflow:hidden;display:flex;flex-direction:column}
-.top{flex-shrink:0;background:#faf9f7;max-width:620px;margin:0 auto;width:100%;padding:12px 16px 10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.06)}
-.top h1{font-size:20px;font-weight:600}
+body{font-family:Georgia, 'Noto Sans Kannada', system-ui, sans-serif;background:#faf9f7;color:#222;overflow:hidden;height:100vh}
+.top{position:fixed;top:0;left:0;right:0;z-index:100;background:#faf9f7;max-width:620px;margin:0 auto;padding:12px 16px 10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.06)}
+.top h1{font-size:20px;font-weight:600;cursor:pointer;user-select:none}
 .banner{width:100%;max-width:620px;margin:10px auto 6px;border-radius:12px;overflow:hidden;background:#fff}
-.banner img{width:100%;height:auto;max-height:300px;object-fit:contain;display:block}
+.banner img{width:100%;height:auto;max-height:320px;object-fit:contain;object-position:top;display:block}
 .title2{font-size:17px;margin:6px 0 8px}
-.container{max-width:620px;width:100%;margin:0 auto;padding:12px 16px 40px;flex:1;overflow-y:auto}
-.btn-add{background:#4a2c14;color:#fff;border:none;width:100%;padding:11px;border-radius:30px;font-size:16px;cursor:pointer}
-.btn-google{background:#fff;border:1px solid #ddd;padding:10px;border-radius:30px;width:100%;cursor:pointer;font-size:15px}
+.container{max-width:620px;margin:0 auto;padding:0 16px;padding-top:470px;height:100vh;overflow-y:auto;padding-bottom:40px}
+.btn-add{background:#4a2c14;color:#fff;border:none;width:100%;max-width:620px;padding:11px;border-radius:30px;font-size:16px;cursor:pointer;display:block;margin:0 auto}
+.btn-google{background:#fff;border:1px solid #ddd;padding:10px;border-radius:30px;width:100%;cursor:pointer;font-size:15px;margin-top:8px}
 .card{background:#fff;border-radius:10px;padding:20px;margin-bottom:18px;border:1px solid #eee}
 .time{font-size:13px;color:#888;margin-bottom:12px}
 .card h2{font-size:18px;line-height:1.5;margin-bottom:10px;font-weight:600}
@@ -28,8 +28,9 @@ input,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;m
 .warn{background:#fff3cd;color:#856404;padding:10px;border-radius:8px;margin-top:8px;display:none;font-size:14px}
 .stats{display:flex;gap:8px;justify-content:center;margin:8px 0}
 .stats span{background:#fff;border:1px solid #eee;padding:6px 12px;border-radius:20px;font-size:13px}
-.user-box{display:flex;align-items:center;gap:8px;justify-content:center;margin:8px 0}
-.user-box img{width:28px;height:28px;border-radius:50%}
+.mode{display:flex;gap:8px;justify-content:center;margin-bottom:8px}
+.mode button{border:1px solid #ddd;background:#fff;padding:7px 14px;border-radius:20px;cursor:pointer}
+.mode button.active{background:#4a2c14;color:#fff}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;border-top:1px solid #eee;padding-top:12px}
 .actions button{border:none;padding:7px 12px;border-radius:20px;font-size:13px;cursor:pointer;background:#f5f2ef}
 .actions button.active{background:#4a2c14;color:#fff}
@@ -40,39 +41,184 @@ input,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;m
 .preview{width:100%;border-radius:10px;margin-top:8px;display:none;max-height:300px;object-fit:cover}
 .admin-only{display:none}
 body.admin .admin-only{display:block}
+#photoInfo{font-size:13px;color:#666;margin-top:6px}
+.user-box{display:flex;align-items:center;gap:8px;justify-content:center;margin:8px 0}
+.user-box img{width:28px;height:28px;border-radius:50%}
 </style>
 </head>
 <body>
 <div class="top">
-  <h1>ರೇಖಾ ಬರಹ .........</h1>
-  <div class="banner"><img src="data:image/jpeg;base64,[STRIPPED]" alt="ರೇಖಾ ಬರಹ"></div>
+  <h1 onclick="tapTitle()">ರೇಖಾ ಬರಹ .........</h1>
+  <div class="banner"><img id="bannerImg" src="" alt="ರೇಖಾ ಬರಹ"></div>
   <div class="title2">✨ ರೇಖಾ ಬರಹ ......... ✨</div>
-  <div id="loginBox"><button class="btn-google" onclick="googleLogin()">🔵 Google ನಿಂದ Login ಮಾಡಿ</button></div>
+  <!-- GOOGLE MAIL LOGIN - 2 ADMIN -->
+  <div id="loginBox"><button class="btn-google" onclick="googleLogin()">🔵 Google Mail ನಿಂದ Login ಮಾಡಿ</button></div>
   <div id="userBox" class="user-box" style="display:none"><img id="userPic" src=""><span id="userName"></span><button class="btn" style="padding:5px 12px" onclick="logout()">Logout</button></div>
-  <div class="admin-only"><div class="stats"><span>📝 <b id="totalPost">0</b> ಪೋಸ್ಟ್</span><span>💾 Firebase Live</span></div><button class="btn-add" onclick="goToNew()">+ Add Page ➤</button></div>
+  <div class="admin-only">
+    <div class="stats"><span>📝 <b id="totalPost">0</b> ಪೋಸ್ಟ್</span><span>💾 <b id="totalKB">0 KB</b> • Firebase Live</span></div>
+    <div class="mode"><button id="btnReader" class="active" onclick="setMode('reader')">👀 ಓದುಗ</button><button id="btnAdmin" onclick="askAdmin()">🔐 ಅಡ್ಮಿನ್</button></div>
+    <button class="btn-add" onclick="document.getElementById('newBox').scrollIntoView({behavior:'smooth'})">+ Add Page ➤</button>
+  </div>
 </div>
-<div class="container" id="mainScroll">
+<div class="container">
   <div class="card admin-only" id="newBox"><h2>✍️ ಹೊಸ ಬರಹ ಬರೆ</h2><input id="title" placeholder="ಶೀರ್ಷಿಕೆ..."><textarea id="text" rows="4" placeholder="ಇಲ್ಲಿ ಬರೆ..."></textarea><input type="file" id="photo" accept="image/*" onchange="previewPhoto(event)"><div id="photoInfo"></div><img id="preview" class="preview"><div class="warn" id="dupWarn">⚠️ ಡೂಪ್ಲಿಕೇಟ್!</div><button class="btn" style="margin-top:10px" onclick="addPost()">ಪೋಸ್ಟ್ ಮಾಡು</button></div>
   <div id="posts"><p style="text-align:center;padding:20px">Loading... ✨</p></div>
 </div>
 <script>
-const firebaseConfig={apiKey:"AIzaSyB2Kr-UwIWk47ja9qLmxAm0RDVL8lU-W1Q",authDomain:"rekha-baraha-81304.firebaseapp.com",projectId:"rekha-baraha-81304",storageBucket:"rekha-baraha-81304.firebasestorage.app",messagingSenderId:"1031019905193",appId:"1:1031019905193:web:84ecabd7cd4a31629569b8",measurementId:"G-LKCEVFCZ12"};
+// ===== FIREBASE + GOOGLE MAIL LOGIN - 2 ADMIN =====
+const firebaseConfig = { apiKey: "AIzaSyB2Kr-UwIWk47ja9qLmxAm0RDVL8lU-W1Q", authDomain: "rekha-baraha-81304.firebaseapp.com", projectId: "rekha-baraha-81304", storageBucket: "rekha-baraha-81304.firebasestorage.app", messagingSenderId: "1031019905193", appId: "1:1031019905193:web:84ecabd7cd4a31629569b8", measurementId: "G-LKCEVFCZ12" };
 firebase.initializeApp(firebaseConfig);
-const auth=firebase.auth(); const db=firebase.firestore();
-const ADMIN_EMAIL="manjulachandumanjulachandu@gmail.com";
-let postsData=[],tempPhoto="",tempPhotoKB=0,currentUser=null,isAdmin=false;
-function goToNew(){document.getElementById('mainScroll').scrollTo({top:0,behavior:'smooth'});}
-async function googleLogin(){try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());}catch(e){alert("Login Error: "+e.message);}}
-function logout(){auth.signOut();}
-auth.onAuthStateChanged(user=>{currentUser=user; if(user){document.getElementById('loginBox').style.display='none'; document.getElementById('userBox').style.display='flex'; document.getElementById('userName').innerText=user.displayName||user.email; document.getElementById('userPic').src=user.photoURL||''; if(user.email===ADMIN_EMAIL){isAdmin=true; document.body.classList.add('admin');}}else{document.getElementById('loginBox').style.display='block'; document.getElementById('userBox').style.display='none'; document.body.classList.remove('admin'); isAdmin=false;} render();});
-async function previewPhoto(e){let f=e.target.files[0]; if(!f) return; let origKB=Math.round(f.size/1024); try{let b=await createImageBitmap(f); let s=Math.min(1,1000/b.width); let c=document.createElement('canvas'); c.width=Math.round(b.width*s); c.height=Math.round(b.height*s); c.getContext('2d').drawImage(b,0,0,c.width,c.height); let blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.7)); tempPhotoKB=Math.round(blob.size/1024); let r=new FileReader(); r.onload=ev=>{tempPhoto=ev.target.result; let p=document.getElementById('preview'); p.src=tempPhoto; p.style.display='block'; document.getElementById('photoInfo').innerText=`Original: ${origKB} KB -> Compress: ${tempPhotoKB} KB ✅`;}; r.readAsDataURL(blob);}catch(err){let r=new FileReader(); r.onload=ev=>{tempPhoto=ev.target.result; tempPhotoKB=origKB; let p=document.getElementById('preview'); p.src=tempPhoto; p.style.display='block';}; r.readAsDataURL(f);}}
-async function addPost(){if(!isAdmin){alert("Admin ಮಾತ್ರ ಪೋಸ್ಟ್ ಹಾಕಬಹುದು ದೊರೆ!"); return;} let title=document.getElementById('title').value.trim(), text=document.getElementById('text').value.trim(); if(!title && !text && !tempPhoto){alert("ಶೀರ್ಷಿಕೆ ಅಥವಾ ಬರಹ ಬರೆ ದೊರೆ!"); return;} let dup=postsData.some(p=>(p.title||'').trim().toLowerCase()===title.toLowerCase() && (p.text||'').trim().toLowerCase()===text.toLowerCase()); if(dup){document.getElementById('dupWarn').style.display='block'; alert("⚠️ ಡೂಪ್ಲಿಕೇಟ್!"); return;} document.getElementById('dupWarn').style.display='none'; try{await db.collection("posts").add({title:title||"ಶೀರ್ಷಿಕೆ ಇಲ್ಲ",text:text,photo:tempPhoto,likes:0,likedBy:[],comments:[],author:currentUser.displayName||currentUser.email,createdAt:firebase.firestore.FieldValue.serverTimestamp()}); document.getElementById('title').value=''; document.getElementById('text').value=''; document.getElementById('photo').value=''; document.getElementById('preview').style.display='none'; document.getElementById('photoInfo').innerText=''; tempPhoto=""; tempPhotoKB=0; alert("ಪೋಸ್ಟ್ ಆಯ್ತು ✅");}catch(e){alert("Firestore Error: "+e.message);}}
-db.collection("posts").orderBy("createdAt","desc").onSnapshot(snap=>{postsData=snap.docs.map(d=>({id:d.id,...d.data()})); let el=document.getElementById('totalPost'); if(el) el.innerText=postsData.length; render();},err=>{document.getElementById('posts').innerHTML="<p style='text-align:center;padding:20px;color:red'>Firestore Error: "+err.message+"<br>Firestore Database Create ಮಾಡಿದ್ದೀಯಾ ದೊರೆ? Rules Test Mode ನಲ್ಲಿ ಇದ್ಯಾ?</p>";});
-function render(){let box=document.getElementById('posts'); box.innerHTML=""; if(postsData.length===0){box.innerHTML="<p style='text-align:center;padding:20px'>ಇನ್ನೂ ಪೋಸ್ಟ್ ಇಲ್ಲ ದೊರೆ! ✨ Admin Login ಮಾಡಿ ಪೋಸ್ಟ್ ಹಾಕು!</p>"; return;} postsData.forEach(p=>{let d=document.createElement('div'); d.className='card'; let liked=currentUser && p.likedBy && p.likedBy.includes(currentUser.uid); let dateStr=""; try{if(p.createdAt && p.createdAt.toDate) dateStr=p.createdAt.toDate().toLocaleString('en-IN');}catch(e){} d.innerHTML=`<div class="time">${dateStr} • ${p.author||'ರೇಖಾ ಬರಹ .........'}</div><h2>${p.title||''}</h2><p>${p.text||''}</p>${p.photo?`<img src="${p.photo}" class="post-img" loading="lazy">`:``}<div class="actions"><button onclick="likePost('${p.id}')" class="${liked?'active':''}">❤️ ಲೈಕ್ (${p.likes||0})</button><button onclick="toggleCmt('${p.id}')">💬 ಕಾಮೆಂಟ್ (${(p.comments||[]).length})</button>${isAdmin?`<button onclick="deletePost('${p.id}')" style="color:#b00">🗑️ ಡಿಲೀಟ್</button>`:``}</div><div class="comments" id="cmt-${p.id}"><div>${(p.comments||[]).map(c=>`<div><b>${c.name}:</b> ${c.text}</div>`).join('')}</div><div class="cmt-row"><input id="inp-${p.id}" placeholder="ಕಾಮೆಂಟ್ ಬರೆ..."><button class="btn" onclick="addComment('${p.id}')">ಕಳುಹಿಸು</button></div></div>`; box.appendChild(d);});}
-async function likePost(id){if(!currentUser){alert("Login ಮಾಡಿ ದೊರೆ!"); return;} let p=postsData.find(x=>x.id===id); let likedBy=p.likedBy||[]; if(likedBy.includes(currentUser.uid)){likedBy=likedBy.filter(u=>u!==currentUser.uid);}else{likedBy.push(currentUser.uid);} await db.collection("posts").doc(id).update({likedBy:likedBy,likes:likedBy.length});}
-function toggleCmt(id){let el=document.getElementById('cmt-'+id); el.style.display=el.style.display==='block'?'none':'block';}
-async function addComment(id){if(!currentUser){alert("Login ಮಾಡಿ ದೊರೆ!"); return;} let inp=document.getElementById('inp-'+id); if(!inp.value) return; let p=postsData.find(x=>x.id===id); let comments=p.comments||[]; comments.push({name:currentUser.displayName||currentUser.email,text:inp.value}); await db.collection("posts").doc(id).update({comments:comments}); inp.value='';}
-async function deletePost(id){if(!confirm("ಡಿಲೀಟ್ ಮಾಡ್ಲಾ?")) return; await db.collection("posts").doc(id).delete();}
+const auth = firebase.auth();
+const db = firebase.firestore();
+const ADMIN_EMAILS = ["manjulachandumanjulachandu@gmail.com", "mrekhamn@gmail.com"];
+const ADMIN_KEY = "REKHA-2026";
+
+// PHOTO - NINNADE
+const PHOTO =
+"[STRIPPED 100 bytes]" +
+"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" +
+"ix/r08f1eR0f/WAeYP8AZbO6iio//9k=";
+document.getElementById('bannerImg').src = "data:image/jpeg;base64," + PHOTO;
+
+let postsData=[], tempPhoto="", tempPhotoKB=0, isAdmin=false, tapCount=0, currentUser=null;
+function tapTitle(){ tapCount++; if(tapCount>=3){ tapCount=0; askAdmin(); } setTimeout(()=>{ tapCount=0 }, 2000); }
+function setMode(m){ if(m==='reader'){isAdmin=false;document.body.classList.remove('admin');document.getElementById('btnReader').classList.add('active');document.getElementById('btnAdmin').classList.remove('active');render();}}
+function askAdmin(){
+  if(currentUser && ADMIN_EMAILS.includes(currentUser.email.toLowerCase())){ isAdmin=true; document.body.classList.add('admin'); document.getElementById('btnAdmin').classList.add('active'); document.getElementById('btnReader').classList.remove('active'); render(); return; }
+  let p=prompt("Admin Key ಹಾಕಿ:"); if(p===ADMIN_KEY){isAdmin=true;document.body.classList.add('admin');document.getElementById('btnAdmin').classList.add('active');document.getElementById('btnReader').classList.remove('active');render();} else if(p!==null) alert("ತಪ್ಪು Key!");
+}
+async function googleLogin(){ try{ await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }catch(e){ alert("Login Error: "+e.message); } }
+function logout(){ auth.signOut(); }
+auth.onAuthStateChanged(user=>{
+  currentUser=user;
+  if(user){
+    document.getElementById('loginBox').style.display='none';
+    document.getElementById('userBox').style.display='flex';
+    document.getElementById('userName').innerText=user.displayName||user.email;
+    document.getElementById('userPic').src=user.photoURL||'';
+    if(ADMIN_EMAILS.includes(user.email.toLowerCase())){ isAdmin=true; document.body.classList.add('admin'); }
+    else { alert("ನೀವು ಓದುಗರು! Admin ಅಲ್ಲ ದೊರೆ! 👀"); }
+  } else {
+    document.getElementById('loginBox').style.display='block';
+    document.getElementById('userBox').style.display='none';
+    document.body.classList.remove('admin'); isAdmin=false;
+  }
+  render();
+});
+async function previewPhoto(e){ let f=e.target.files[0]; if(!f) return; let origKB=Math.round(f.size/1024); try{ let bitmap=await createImageBitmap(f); let maxW=1000; let scale=Math.min(1, maxW/bitmap.width); let canvas=document.createElement('canvas'); canvas.width=Math.round(bitmap.width*scale); canvas.height=Math.round(bitmap.height*scale); canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height); let blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.7)); tempPhotoKB=Math.round(blob.size/1024); let reader=new FileReader(); reader.onload=ev=>{ tempPhoto=ev.target.result; let p=document.getElementById('preview'); p.src=tempPhoto; p.style.display='block'; document.getElementById('photoInfo').innerText=`Original: ${origKB} KB -> Compress: ${tempPhotoKB} KB ✅`; }; reader.readAsDataURL(blob); }catch(err){ let r=new FileReader(); r.onload=ev=>{tempPhoto=ev.target.result; tempPhotoKB=origKB; let p=document.getElementById('preview'); p.src=tempPhoto; p.style.display='block';}; r.readAsDataURL(f); } }
+function updateStats(){ let el=document.getElementById('totalPost'); if(el) el.innerText=postsData.length; let kbEl=document.getElementById('totalKB'); if(kbEl) kbEl.innerText=postsData.reduce((s,p)=>s+(p.kb||0),0)+" KB"; }
+async function addPost(){ if(!isAdmin){ alert("Admin ಮಾತ್ರ ಪೋಸ್ಟ್ ಹಾಕಬಹುದು ದೊರೆ!"); return; } let title=document.getElementById('title').value, text=document.getElementById('text').value; if(!title && !text && !tempPhoto) return; let dup = postsData.some(p=>(p.title||'').trim().toLowerCase()===title.trim().toLowerCase() && (p.text||'').trim().toLowerCase()===text.trim().toLowerCase()); if(dup){ document.getElementById('dupWarn').style.display='block'; alert("⚠️ ಡೂಪ್ಲಿಕೇಟ್!"); return; } document.getElementById('dupWarn').style.display='none'; let kb=Math.round(new Blob([title+text]).size/1024)+tempPhotoKB; if(kb===0) kb=1; try{ await db.collection("posts").add({title:title, text:text, photo:tempPhoto, kb:kb, likes:0, likedBy:[], comments:[], author: currentUser? (currentUser.displayName||currentUser.email) : "ರೇಖಾ ಬರಹ", createdAt: firebase.firestore.FieldValue.serverTimestamp()}); document.getElementById('title').value=''; document.getElementById('text').value=''; document.getElementById('photo').value=''; document.getElementById('preview').style.display='none'; document.getElementById('photoInfo').innerText=''; tempPhoto=""; tempPhotoKB=0; alert("ಪೋಸ್ಟ್ ಆಯ್ತು ✅"); }catch(e){ alert("Firestore Error: "+e.message); } }
+db.collection("posts").orderBy("createdAt","desc").onSnapshot(snap=>{ postsData = snap.docs.map(d=>({id:d.id, ...d.data()})); render(); }, err=>{ document.getElementById('posts').innerHTML = "<p style='text-align:center;padding:20px;color:red'>Firestore Error: "+err.message+"</p>"; });
+function render(){ let box=document.getElementById('posts'); box.innerHTML=""; if(postsData.length===0){ box.innerHTML="<p style='text-align:center;padding:20px'>ಇನ್ನೂ ಪೋಸ್ಟ್ ಇಲ್ಲ ದೊರೆ! ✨</p>"; updateStats(); return; } postsData.forEach(p=>{ let d=document.createElement('div'); d.className='card'; let liked = currentUser && p.likedBy && p.likedBy.includes(currentUser.uid); let dateStr=""; try{ if(p.createdAt && p.createdAt.toDate) dateStr=p.createdAt.toDate().toLocaleString('en-IN'); }catch(e){} d.innerHTML=`<div class="time">${dateStr} • ${p.author||'ರೇಖಾ ಬರಹ .........'}</div><h2>${p.title||''}</h2><p>${p.text||''}</p>${p.photo?`<img src="${p.photo}" class="post-img" loading="lazy">`:``}<div class="actions"><button onclick="likePost('${p.id}')" class="${liked?'active':''}">❤️ ಲೈಕ್ (${p.likes||0})</button><button onclick="toggleCmt('${p.id}')">💬 ಕಾಮೆಂಟ್ (${(p.comments||[]).length})</button>${isAdmin && p.photo?`<button onclick="deletePhoto('${p.id}')">🗑️ ಫೋಟೋ ಡಿಲೀಟ್</button>`:``}${isAdmin?`<button onclick="deletePost('${p.id}')" style="color:#b00">🗑️ ಪೋಸ್ಟ್ ಡಿಲೀಟ್</button>`:``}</div><div class="comments" id="cmt-${p.id}"><div>${(p.comments||[]).map(c=>`<div>${typeof c==='string'?c:`<b>${c.name}:</b> ${c.text}`}</div>`).join('')}</div><div class="cmt-row"><input id="inp-${p.id}" placeholder="ಕಾಮೆಂಟ್ ಬರೆ..."><button class="btn" onclick="addComment('${p.id}')">ಕಳುಹಿಸು</button></div></div>`; box.appendChild(d); }); updateStats(); }
+async function likePost(id){ if(!currentUser){ alert("Google Login ಮಾಡಿ ದೊರೆ!"); return; } let p=postsData.find(x=>x.id===id); let likedBy=p.likedBy||[]; if(likedBy.includes(currentUser.uid)) likedBy=likedBy.filter(u=>u!==currentUser.uid); else likedBy.push(currentUser.uid); await db.collection("posts").doc(id).update({likedBy:likedBy, likes:likedBy.length}); }
+function toggleCmt(id){ let el=document.getElementById('cmt-'+id); el.style.display=el.style.display==='block'?'none':'block'; }
+async function addComment(id){ if(!currentUser){ alert("Google Login ಮಾಡಿ ದೊರೆ!"); return; } let inp=document.getElementById('inp-'+id); if(!inp.value) return; let p=postsData.find(x=>x.id===id); let comments=p.comments||[]; comments.push({name: currentUser.displayName||currentUser.email, text: inp.value}); await db.collection("posts").doc(id).update({comments:comments}); inp.value=''; }
+async function deletePhoto(id){ let p=postsData.find(x=>x.id===id); await db.collection("posts").doc(id).update({photo:"", kb: Math.round(new Blob([p.title+p.text]).size/1024)||1}); }
+async function deletePost(id){ if(!confirm("ಡಿಲೀಟ್ ಮಾಡ್ಲಾ?")) return; await db.collection("posts").doc(id).delete(); }
 </script>
 </body>
-</html>ಒಂದೇ Attempt ಗೆ ಆಗ್ಬೇಕು ಅಂದ್ರೆ, Firebase ನಲ್ಲಿ ಈ 2 
+</html>
