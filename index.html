@@ -4,16 +4,58 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ರೇಖಾ ಬರಹ .......</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:Georgia, 'Noto Sans Kannada', system-ui, sans-serif;background:#faf9f7;color:#222;overflow:hidden;height:100vh}
-.top{position:fixed;top:0;left:0;right:0;z-index:100;background:#faf9f7;max-width:620px;margin:0 auto;padding:12px 16px 10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.06)}
-.top h1{font-size:20px;font-weight:600;letter-spacing:.3px;cursor:pointer;user-select:none}
-.banner{width:100%;max-width:620px;margin:10px auto 6px;border-radius:12px;overflow:hidden;background:#fff}
-.banner img{width:100%;height:auto;max-height:320px;object-fit:contain;object-position:top;display:block}
-.title2{font-size:17px;margin:6px 0 8px}
-.container{max-width:620px;margin:0 auto;padding:0 16px;padding-top:430px;height:100vh;overflow-y:auto;padding-bottom:40px}
-.btn-add{background:#4a2c14;color:#fff;border:none;width:100%;max-width:620px;padding:11px;border-radius:30px;font-size:16px;cursor:pointer;display:block;margin:0 auto}
+{max-width:620px;width:100%;margin:0 auto;padding:12px 16px 40px;flex:1;overflow-y:scroll !important;scrollbar-width:thin;scrollbar-color:#4a2c14 #f0ebe6;-webkit-overflow-
+body{
+  font-family:Georgia,'Noto Sans Kannada',system-ui,sans-serif;
+  background:#faf9f7;
+  color:#222;
+  height:100vh;
+  height:100dvh;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+
+.container{
+  max-width:620px;
+  width:100%;
+  margin:0 auto;
+  padding:12px 16px 40px;
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto !important;
+  overflow-x:hidden;
+  scrollbar-width:thin;
+  scrollbar-color:#4a2c14 #f0ebe6;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  scroll-behavior:smooth;
+}
+
+.container::-webkit-scrollbar{
+  width:8px;
+}
+
+.container::-webkit-scrollbar-track{
+  background:#f0ebe6;
+  border-radius:10px;
+}
+
+.container::-webkit-scrollbar-thumb{
+  background:#4a2c14;
+  border-radius:10px;
+}
+scrolling:touch;scroll-behavior:smooth}
+.container::-webkit-scrollbar{width:8px;display:block !important}
+.container::-webkit-scrollbar-track{background:#f0ebe6;border-radius:10px}
+.container::-webkit-scrollbar-thumb{background:#4a2c14;border-radius:10px}
+.btn-add{background:#4a2c14;color:#fff;border:none;width:100%;padding:11px;border-radius:30px;font-size:16px;cursor:pointer}
+.btn-google{background:#fff;border:1px solid #ddd;padding:10px;border-radius:30px;width:100%;cursor:pointer;font-size:15px;margin-top:8px}
 .card{background:#fff;border-radius:10px;padding:20px;margin-bottom:18px;border:1px solid #eee}
 .time{font-size:13px;color:#888;margin-bottom:12px}
 .card h2{font-size:18px;line-height:1.5;margin-bottom:10px;font-weight:600}
@@ -24,9 +66,6 @@ input,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;m
 .warn{background:#fff3cd;color:#856404;padding:10px;border-radius:8px;margin-top:8px;display:none;font-size:14px}
 .stats{display:flex;gap:8px;justify-content:center;margin:8px 0}
 .stats span{background:#fff;border:1px solid #eee;padding:6px 12px;border-radius:20px;font-size:13px}
-.mode{display:flex;gap:8px;justify-content:center;margin-bottom:8px}
-.mode button{border:1px solid #ddd;background:#fff;padding:7px 14px;border-radius:20px;cursor:pointer}
-.mode button.active{background:#4a2c14;color:#fff}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;border-top:1px solid #eee;padding-top:12px}
 .actions button{border:none;padding:7px 12px;border-radius:20px;font-size:13px;cursor:pointer;background:#f5f2ef}
 .actions button.active{background:#4a2c14;color:#fff}
@@ -38,42 +77,35 @@ input,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;m
 .admin-only{display:none}
 body.admin .admin-only{display:block}
 #photoInfo{font-size:13px;color:#666;margin-top:6px}
+.user-box{display:flex;align-items:center;gap:8px;justify-content:center;margin:8px 0}
+.user-box img{width:28px;height:28px;border-radius:50%}
 </style>
 </head>
 <body>
-
 <div class="top">
   <h1 onclick="tapTitle()">ರೇಖಾ ಬರಹ .........</h1>
-  <div class="banner">
-    <img id="bannerImg" src="" alt="ರೇಖಾ ಬರಹ">
-  </div>
-  <div class="title2">✨ ರೇಖಾ ಬರಹ ......... ✨</div>
+  <!-- ಬಲಗಡೆ CORNER PHOTO ಮಾತ್ರ - CORRECT PHOTO -->
+  <img id="cornerImg" class="corner-photo" src="" alt="Rekha">
+</div>
+<div style="max-width:620px;margin:0 auto;width:100%;padding:10px 16px 0;text-align:center">
+  <div id="loginBox"><button class="btn-google" onclick="googleLogin()">ಒಂದು ಪಯಣ </button></div>
+  <div id="userBox" class="user-box" style="display:none"><img id="userPic" src=""><span id="userName"></span><button class="btn" style="padding:5px 12px" onclick="logout()">Logout</button></div>
   <div class="admin-only">
-    <div class="stats"><span>📝 <b id="totalPost">0</b> ಪೋಸ್ಟ್</span><span>💾 <b id="totalKB">0 KB</b></span></div>
-    <div class="mode">
-      <button id="btnReader" class="active" onclick="setMode('reader')">👀 ಓದುಗ</button>
-      <button id="btnAdmin" onclick="askAdmin()">🔐 ಅಡ್ಮಿನ್</button>
-    </div>
-    <button class="btn-add" onclick="document.getElementById('newBox').scrollIntoView({behavior:'smooth'})">+ Add Page ➤</button>
+    <div class="stats"><span>📝 <b id="totalPost">0</b> ಪೋಸ್ಟ್</span><span>💾 <b id="totalKB">0 KB</b> • Firebase Live</span></div>
+    <button class="btn-add" onclick="goToNew()">+ Add Page ➤</button>
   </div>
 </div>
-
-<div class="container">
-  <div class="card admin-only" id="newBox">
-    <h2>✍️ ಹೊಸ ಬರಹ ಬರೆ</h2>
-    <input id="title" placeholder="ಶೀರ್ಷಿಕೆ...">
-    <textarea id="text" rows="4" placeholder="ಇಲ್ಲಿ ಬರೆ..."></textarea>
-    <input type="file" id="photo" accept="image/*" onchange="previewPhoto(event)">
-    <div id="photoInfo"></div>
-    <img id="preview" class="preview">
-    <div class="warn" id="dupWarn">⚠️ ಇದು ಡೂಪ್ಲಿಕೇಟ್ ಪೋಸ್ಟ್! ಇದೇ ಬರಹ ಈಗಾಗಲೇ ಇದೆ!</div>
-    <button class="btn" style="margin-top:10px" onclick="addPost()">ಪೋಸ್ಟ್ ಮಾಡು</button>
-  </div>
-  <div id="posts"></div>
+<div class="container" id="mainScroll">
+  <div class="card admin-only" id="newBox"><h2>✍️ ಹೊಸ ಬರಹ ಬರೆ</h2><input id="title" placeholder="ಶೀರ್ಷಿಕೆ..."><textarea id="text" rows="4" placeholder="ಇಲ್ಲಿ ಬರೆ..."></textarea><input type="file" id="photo" accept="image/*" onchange="previewPhoto(event)"><div id="photoInfo"></div><img id="preview" class="preview"><div class="warn" id="dupWarn">⚠️ ಡೂಪ್ಲಿಕೇಟ್!</div><button class="btn" style="margin-top:10px" onclick="addPost()">ಪೋಸ್ಟ್ ಮಾಡು</button></div>
+  <div id="posts"><p style="text-align:center;padding:20px">Loading... ✨</p></div>
 </div>
-
 <script>
-// PHOTO CODE - INDEX NALLE - SANNA TUNDU MADIDE, WHATSAPP CUT AGALLA
+const firebaseConfig = { apiKey: "AIzaSyB2Kr-UwIWk47ja9qLmxAm0RDVL8lU-W1Q", authDomain: "rekha-baraha-81304.firebaseapp.com", projectId: "rekha-baraha-81304", storageBucket: "rekha-baraha-81304.firebasestorage.app", messagingSenderId: "1031019905193", appId: "1:1031019905193:web:84ecabd7cd4a31629569b8", measurementId: "G-LKCEVFCZ12" };
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const ADMIN_EMAILS = ["manjulachandumanjulachandu@gmail.com", "mrekhamn@gmail.com"];
+const ADMIN_KEY = "REKHA-2026";
 const PHOTO =
 "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19i" +
 "Z2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2Nj" +
@@ -182,40 +214,41 @@ const PHOTO =
 "x8qiiMlci3kKKICeSlUURB7ohRRAyhUUQBvKKiigiZqiiqCe6nZRRAVjsiRwBoKKKNR6/wDBs8z4/hPle6MDDC4kcnsuZ+JHOd1u" +
 "UFxIHAJ4UURXG1f8L6rrdCAOmFi6kFfuooqjDIAJXgChuP8AdIFFERECoogbup3UUREVjeVFFFdjoZI1hFmiw2t3W/8A69/s7+yi" +
 "ix/r08f1eR0f/WAeYP8AZbO6iio//9k=";
-document.getElementById('bannerImg').src = "data:image/jpeg;base64," + PHOTO;
-
-const ADMIN_KEY = "REKHA-2026";
-let postsData=[], tempPhoto="", tempPhotoKB=0, isAdmin=false, tapCount=0;
-function tapTitle(){ tapCount++; if(tapCount >= 3){ tapCount=0; askAdmin(); } setTimeout(()=>{ tapCount=0 }, 2000); }
-function setMode(m){ if(m==='reader'){isAdmin=false;document.body.classList.remove('admin');document.getElementById('btnReader').classList.add('active');document.getElementById('btnAdmin').classList.remove('active');render();}}
-function askAdmin(){ let p=prompt("Admin Key ಹಾಕಿ:"); if(p===ADMIN_KEY){isAdmin=true;document.body.classList.add('admin');document.getElementById('btnAdmin').classList.add('active');document.getElementById('btnReader').classList.remove('active');render();} else if(p!==null) alert("ತಪ್ಪು Key!"); }
-async function previewPhoto(e){
-  let f=e.target.files[0]; if(!f) return;
-  let origKB=Math.round(f.size/1024);
-  try{
-    let bitmap=await createImageBitmap(f);
-    let maxW=1000; let scale=Math.min(1, maxW/bitmap.width);
-    let canvas=document.createElement('canvas');
-    canvas.width=Math.round(bitmap.width*scale); canvas.height=Math.round(bitmap.height*scale);
-    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
-    let blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.7));
-    tempPhotoKB=Math.round(blob.size/1024);
-    let reader=new FileReader();
-    reader.onload=ev=>{ tempPhoto=ev.target.result; let p=document.getElementById('preview'); p.src=tempPhoto; p.style.display='block'; document.getElementById('photoInfo').innerText=`Original: ${origKB} KB -> Compress: ${tempPhotoKB} KB ✅`; };
-    reader.readAsDataURL(blob);
-  }catch(err){ let r=new FileReader(); r.onload=ev=>{tempPhoto=ev.target.result; tempPhotoKB=origKB; let p=document.getElementById('preview'); p.src=tempPhoto; p.style.display='block';}; r.readAsDataURL(f); }
+document.getElementById('cornerImg').src = "data:image/jpeg;base64," + PHOTO;
+let postsData=[], tempPhoto="", tempPhotoKB=0, isAdmin=false, tapCount=0, currentUser=null;
+function goToNew(){ document.getElementById('mainScroll').scrollTo({top:0,behavior:'smooth'}); }
+function tapTitle(){ tapCount++; if(tapCount>=3){ tapCount=0; askAdmin(); } setTimeout(()=>{ tapCount=0 }, 2000); }
+function askAdmin(){
+  if(currentUser && ADMIN_EMAILS.includes(currentUser.email.toLowerCase())){ isAdmin=true; document.body.classList.add('admin'); render(); return; }
+  let p=prompt("Admin Key ಹಾಕಿ:"); if(p===ADMIN_KEY){isAdmin=true;document.body.classList.add('admin');render();} else if(p!==null) alert("ತಪ್ಪು Key!");
 }
-function updateStats(){ document.getElementById('totalPost').innerText=postsData.length; document.getElementById('totalKB').innerText=postsData.reduce((s,p)=>s+p.kb,0)+" KB"; }
-function isDuplicate(t,x){ return postsData.some(p=>p.title.trim().toLowerCase()===t.trim().toLowerCase() && p.text.trim().toLowerCase()===x.trim().toLowerCase()); }
-function addPost(){ let title=document.getElementById('title').value, text=document.getElementById('text').value; if(!title && !text && !tempPhoto) return; if(isDuplicate(title,text)){ document.getElementById('dupWarn').style.display='block'; alert("⚠️ ಡೂಪ್ಲಿಕೇಟ್! ಈ ಪೋಸ್ಟ್ ಈಗಾಗಲೇ ಇದೆ!"); return; } document.getElementById('dupWarn').style.display='none'; let kb=Math.round(new Blob([title+text]).size/1024)+tempPhotoKB; if(kb===0) kb=1; postsData.unshift({id:Date.now()+Math.random(),title,text,photo:tempPhoto,kb,likes:0,liked:false,comments:[]}); render(); document.getElementById('title').value=''; document.getElementById('text').value=''; document.getElementById('photo').value=''; document.getElementById('preview').style.display='none'; document.getElementById('photoInfo').innerText=''; tempPhoto=""; tempPhotoKB=0; }
-function render(){ let box=document.getElementById('posts'); box.innerHTML=""; postsData.forEach(p=>{ let d=document.createElement('div'); d.className='card'; d.innerHTML=`<div class="time">${new Date().toLocaleString('en-IN')} • ರೇಖಾ ಬರಹ ......... - ಮುಖ್ಯ ಪೇಜ್</div><h2>${p.title}</h2><p>${p.text}</p>${p.photo?`<img src="${p.photo}" class="post-img" loading="lazy">`:``}<div class="actions"><button onclick="likePost(${p.id})" class="${p.liked?'active':''}">❤️ ಲೈಕ್ (${p.likes})</button><button onclick="toggleCmt(${p.id})">💬 ಕಾಮೆಂಟ್ (${p.comments.length})</button>${isAdmin && p.photo?`<button onclick="deletePhoto(${p.id})">🗑️ ಫೋಟೋ ಡಿಲೀಟ್</button>`:``}${isAdmin?`<button onclick="deletePost(${p.id})" style="color:#b00">🗑️ ಪೋಸ್ಟ್ ಡಿಲೀಟ್</button>`:``}</div><div class="comments" id="cmt-${p.id}"><div>${p.comments.map(c=>`<div>${c}</div>`).join('')}</div><div class="cmt-row"><input id="inp-${p.id}" placeholder="ಕಾಮೆಂಟ್ ಬರೆ..."><button class="btn" onclick="addComment(${p.id})">ಕಳುಹಿಸು</button></div></div>`; box.appendChild(d); }); updateStats(); }
-function likePost(id){ let p=postsData.find(x=>x.id==id); p.liked=!p.liked; p.likes+=p.liked?1:-1; render(); }
+async function googleLogin(){ try{ await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }catch(e){ alert("Login Error: "+e.message); } }
+function logout(){ auth.signOut(); }
+auth.onAuthStateChanged(user=>{
+  currentUser=user;
+  if(user){
+    document.getElementById('loginBox').style.display='none';
+    document.getElementById('userBox').style.display='flex';
+    document.getElementById('userName').innerText=user.displayName||user.email;
+    document.getElementById('userPic').src=user.photoURL||'';
+    if(ADMIN_EMAILS.includes(user.email.toLowerCase())){ isAdmin=true; document.body.classList.add('admin'); }
+  } else {
+    document.getElementById('loginBox').style.display='block';
+    document.getElementById('userBox').style.display='none';
+    document.body.classList.remove('admin'); isAdmin=false;
+  }
+  render();
+});
+async function previewPhoto(e){ let f=e.target.files[0]; if(!f) return; let origKB=Math.round(f.size/1024); try{ let bitmap=await createImageBitmap(f); let maxW=1000; let scale=Math.min(1, maxW/bitmap.width); let canvas=document.createElement('canvas'); canvas.width=Math.round(bitmap.width*scale); canvas.height=Math.round(bitmap.height*scale); canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height); let blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.7)); tempPhotoKB=Math.round(blob.size/1024); let reader=new FileReader(); reader.onload=ev=>{ tempPhoto=ev.target.result; let p=document.getElementById('preview'); p.src=tempPhoto; p.style.display='block'; document.getElementById('photoInfo').innerText=`Original: ${origKB} KB -> Compress: ${tempPhotoKB} KB ✅`; }; reader.readAsDataURL(blob); }catch(err){ let r=new FileReader(); r.onload=ev=>{tempPhoto=ev.target.result; tempPhotoKB=origKB; let p=document.getElementById('preview'); p.src=tempPhoto; p.style.display='block';}; r.readAsDataURL(f); } }
+function updateStats(){ let el=document.getElementById('totalPost'); if(el) el.innerText=postsData.length; let kbEl=document.getElementById('totalKB'); if(kbEl) kbEl.innerText=postsData.reduce((s,p)=>s+(p.kb||0),0)+" KB"; }
+async function addPost(){ if(!isAdmin){ alert("Admin ಮಾತ್ರ!"); return; } let title=document.getElementById('title').value, text=document.getElementById('text').value; if(!title && !text && !tempPhoto) return; let dup = postsData.some(p=>(p.title||'').trim().toLowerCase()===title.trim().toLowerCase() && (p.text||'').trim().toLowerCase()===text.trim().toLowerCase()); if(dup){ document.getElementById('dupWarn').style.display='block'; alert("⚠️ ಡೂಪ್ಲಿಕೇಟ್!"); return; } document.getElementById('dupWarn').style.display='none'; let kb=Math.round(new Blob([title+text]).size/1024)+tempPhotoKB; if(kb===0) kb=1; try{ await db.collection("posts").add({title:title, text:text, photo:tempPhoto, kb:kb, likes:0, likedBy:[], comments:[], author: currentUser? (currentUser.displayName||currentUser.email) : "ರೇಖಾ ಬರಹ", createdAt: firebase.firestore.FieldValue.serverTimestamp()}); document.getElementById('title').value=''; document.getElementById('text').value=''; document.getElementById('photo').value=''; document.getElementById('preview').style.display='none'; document.getElementById('photoInfo').innerText=''; tempPhoto=""; tempPhotoKB=0; alert("ಪೋಸ್ಟ್ ಆಯ್ತು ✅"); }catch(e){ alert("Firestore Error: "+e.message); } }
+db.collection("posts").orderBy("createdAt","desc").onSnapshot(snap=>{ postsData = snap.docs.map(d=>({id:d.id, ...d.data()})); render(); }, err=>{ document.getElementById('posts').innerHTML = "<p style='text-align:center;padding:20px;color:red'>Firestore Error: "+err.message+"</p>"; });
+function render(){ let box=document.getElementById('posts'); box.innerHTML=""; if(postsData.length===0){ box.innerHTML="<p style='text-align:center;padding:20px'>ಇನ್ನೂ ಪೋಸ್ಟ್ ಇಲ್ಲ ದೊರೆ! ✨</p>"; updateStats(); return; } postsData.forEach(p=>{ let d=document.createElement('div'); d.className='card'; let liked = currentUser && p.likedBy && p.likedBy.includes(currentUser.uid); let dateStr=""; try{ if(p.createdAt && p.createdAt.toDate) dateStr=p.createdAt.toDate().toLocaleString('en-IN'); }catch(e){} d.innerHTML=`<div class="time">${dateStr} • ${p.author||'ರೇಖಾ ಬರಹ .........'}</div><h2>${p.title||''}</h2><p>${p.text||''}</p>${p.photo?`<img src="${p.photo}" class="post-img" loading="lazy">`:``}<div class="actions"><button onclick="likePost('${p.id}')" class="${liked?'active':''}">❤️ ಲೈಕ್ (${p.likes||0})</button><button onclick="toggleCmt('${p.id}')">💬 ಕಾಮೆಂಟ್ (${(p.comments||[]).length})</button>${isAdmin && p.photo?`<button onclick="deletePhoto('${p.id}')">🗑️ ಫೋಟೋ ಡಿಲೀಟ್</button>`:``}${isAdmin?`<button onclick="deletePost('${p.id}')" style="color:#b00">🗑️ ಪೋಸ್ಟ್ ಡಿಲೀಟ್</button>`:``}</div><div class="comments" id="cmt-${p.id}"><div>${(p.comments||[]).map(c=>`<div>${typeof c==='string'?c:`<b>${c.name}:</b> ${c.text}`}</div>`).join('')}</div><div class="cmt-row"><input id="inp-${p.id}" placeholder="ಕಾಮೆಂಟ್ ಬರೆ..."><button class="btn" onclick="addComment('${p.id}')">ಕಳುಹಿಸು</button></div></div>`; box.appendChild(d); }); updateStats(); }
+async function likePost(id){ if(!currentUser){ alert("Google Login ಮಾಡಿ !"); return; } let p=postsData.find(x=>x.id===id); let likedBy=p.likedBy||[]; if(likedBy.includes(currentUser.uid)) likedBy=likedBy.filter(u=>u!==currentUser.uid); else likedBy.push(currentUser.uid); await db.collection("posts").doc(id).update({likedBy:likedBy, likes:likedBy.length}); }
 function toggleCmt(id){ let el=document.getElementById('cmt-'+id); el.style.display=el.style.display==='block'?'none':'block'; }
-function addComment(id){ let inp=document.getElementById('inp-'+id); if(!inp.value) return; let p=postsData.find(x=>x.id==id); p.comments.push(inp.value); render(); document.getElementById('cmt-'+id).style.display='block'; }
-function deletePhoto(id){ let p=postsData.find(x=>x.id==id); p.photo=""; p.kb=Math.round(new Blob([p.title+p.text]).size/1024)||1; render(); }
-function deletePost(id){ if(!confirm("ಡಿಲೀಟ್ ಮಾಡ್ಲಾ?")) return; postsData=postsData.filter(x=>x.id!=id); render(); }
-postsData.push({id:1,title:"ನನಗಂತೂ ಸುಗಮ ಸಂಗೀತ ಎಂದ ಕೂಡಲೇ ಮೊದಲು ನೆನಪಾಗುವುದು ಮೈಸೂರು ಅನಂತಸ್ವಾಮಿಯವರು.",text:"ತಮ್ಮ ಗಾಯನ ಮತ್ತು ಸಂಯೋಜನೆಗಳಿಂದ ಸುಗಮ ಸಂಗೀತವನ್ನು ಹೆಚ್ಚು ಜನರ ಬಳಿಗೆ ಆಡಿಯೋ ಕ್ಯಾಸೆಟ್ ಮೂಲಕ ತಂದವರು.",photo:"",kb:1,likes:0,liked:false,comments:[]});
-render();
+async function addComment(id){ if(!currentUser){ alert("Google Login ಮಾಡಿ !"); return; } let inp=document.getElementById('inp-'+id); if(!inp.value) return; let p=postsData.find(x=>x.id===id); let comments=p.comments||[]; comments.push({name: currentUser.displayName||currentUser.email, text: inp.value}); await db.collection("posts").doc(id).update({comments:comments}); inp.value=''; }
+async function deletePhoto(id){ let p=postsData.find(x=>x.id===id); await db.collection("posts").doc(id).update({photo:"", kb: Math.round(new Blob([p.title+p.text]).size/1024)||1}); }
+async function deletePost(id){ if(!confirm("ಡಿಲೀಟ್ ಮಾಡ್ಲಾ?")) return; await db.collection("posts").doc(id).delete(); }
 </script>
 </body>
 </html>
