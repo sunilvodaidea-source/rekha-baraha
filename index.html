@@ -50,7 +50,7 @@ body.admin .admin-only{display:block}
 </head>
 <body>
 <div class="top">
-  <h1 onclick="tapTitle()">ರೇಖಾ ಬರಹ .........</h1>
+  <h1>ರೇಖಾ ಬರಹ .........</h1>
   <!-- ಬಲಗಡೆ CORNER PHOTO ಮಾತ್ರ - CORRECT PHOTO -->
   <img id="cornerImg" class="corner-photo" src="" alt="Rekha">
 </div>
@@ -71,8 +71,8 @@ const firebaseConfig = { apiKey: "AIzaSyB2Kr-UwIWk47ja9qLmxAm0RDVL8lU-W1Q", auth
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
+// Google Login ಮಾಡಿದ ಈ ಇಮೇಲ್‌ಗಳಿಗೆ ಮಾತ್ರ Admin UI ಪ್ರವೇಶ. Firestore Rules ಕೂಡ UID ಮೂಲಕ ರಕ್ಷಿಸಬೇಕು.
 const ADMIN_EMAILS = ["manjulachandumanjulachandu@gmail.com", "mrekhamn@gmail.com"];
-const ADMIN_KEY = "REKHA-2026";
 const PHOTO =
 "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19i" +
 "Z2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2Nj" +
@@ -182,13 +182,8 @@ const PHOTO =
 "UFxIHAJ4UURXG1f8L6rrdCAOmFi6kFfuooqjDIAJXgChuP8AdIFFERECoogbup3UUREVjeVFFFdjoZI1hFmiw2t3W/8A69/s7+yi" +
 "ix/r08f1eR0f/WAeYP8AZbO6iio//9k=";
 document.getElementById('cornerImg').src = "data:image/jpeg;base64," + PHOTO;
-let postsData=[], tempPhoto="", tempPhotoKB=0, isAdmin=false, tapCount=0, currentUser=null;
+let postsData=[], tempPhoto="", tempPhotoKB=0, isAdmin=false, currentUser=null;
 function goToNew(){ const field=document.getElementById('title'); if(field){ field.focus({preventScroll:true}); field.scrollIntoView({behavior:'smooth',block:'nearest'}); } }
-function tapTitle(){ tapCount++; if(tapCount>=3){ tapCount=0; askAdmin(); } setTimeout(()=>{ tapCount=0 }, 2000); }
-function askAdmin(){
-  if(currentUser && ADMIN_EMAILS.includes(currentUser.email.toLowerCase())){ isAdmin=true; document.body.classList.add('admin'); render(); return; }
-  let p=prompt("Admin Key ಹಾಕಿ:"); if(p===ADMIN_KEY){isAdmin=true;document.body.classList.add('admin');render();} else if(p!==null) alert("ತಪ್ಪು Key!");
-}
 async function googleLogin(){ try{ await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }catch(e){ alert("Login Error: "+e.message); } }
 function logout(){ auth.signOut(); }
 auth.onAuthStateChanged(user=>{
@@ -198,7 +193,8 @@ auth.onAuthStateChanged(user=>{
     document.getElementById('userBox').style.display='flex';
     document.getElementById('userName').innerText=user.displayName||user.email;
     document.getElementById('userPic').src=user.photoURL||'';
-    if(ADMIN_EMAILS.includes(user.email.toLowerCase())){ isAdmin=true; document.body.classList.add('admin'); }
+    isAdmin = !!(user.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
+    document.body.classList.toggle('admin', isAdmin);
   } else {
     document.getElementById('loginBox').style.display='block';
     document.getElementById('userBox').style.display='none';
