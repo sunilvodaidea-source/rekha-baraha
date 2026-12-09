@@ -9,14 +9,18 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:Georgia, 'Noto Sans Kannada', system-ui, sans-serif;background:#faf9f7;color:#222;overflow:hidden;height:100vh}
-.top{position:fixed;top:0;left:0;right:0;z-index:100;background:#faf9f7;max-width:620px;margin:0 auto;padding:12px 16px 10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.06)}
+body{font-family:Georgia,'Noto Sans Kannada',system-ui,sans-serif;background:#faf9f7;color:#222;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+.top{flex-shrink:0;background:#faf9f7;max-width:620px;margin:0 auto;width:100%;padding:12px 16px 10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.06);z-index:10}
 .top h1{font-size:20px;font-weight:600;cursor:pointer;user-select:none}
 .banner{width:100%;max-width:620px;margin:10px auto 6px;border-radius:12px;overflow:hidden;background:#fff}
-.banner img{width:100%;height:auto;max-height:320px;object-fit:contain;object-position:top;display:block}
+.banner img{width:100%;height:auto;max-height:280px;object-fit:contain;object-position:top;display:block}
 .title2{font-size:17px;margin:6px 0 8px}
-.container{max-width:620px;margin:0 auto;padding:0 16px;padding-top:470px;height:100vh;overflow-y:auto;padding-bottom:40px}
-.btn-add{background:#4a2c14;color:#fff;border:none;width:100%;max-width:620px;padding:11px;border-radius:30px;font-size:16px;cursor:pointer;display:block;margin:0 auto}
+.container{max-width:620px;width:100%;margin:0 auto;padding:12px 16px 40px;flex:1;overflow-y:scroll !important;scrollbar-width:thin;scrollbar-color:#4a2c14 #f0ebe6;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+.container::-webkit-scrollbar{width:8px;display:block !important}
+.container::-webkit-scrollbar-track{background:#f0ebe6;border-radius:10px}
+.container::-webkit-scrollbar-thumb{background:#4a2c14;border-radius:10px}
+.container::-webkit-scrollbar-thumb:hover{background:#2a1a0a}
+.btn-add{background:#4a2c14;color:#fff;border:none;width:100%;padding:11px;border-radius:30px;font-size:16px;cursor:pointer}
 .btn-google{background:#fff;border:1px solid #ddd;padding:10px;border-radius:30px;width:100%;cursor:pointer;font-size:15px;margin-top:8px}
 .card{background:#fff;border-radius:10px;padding:20px;margin-bottom:18px;border:1px solid #eee}
 .time{font-size:13px;color:#888;margin-bottom:12px}
@@ -28,9 +32,6 @@ input,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;m
 .warn{background:#fff3cd;color:#856404;padding:10px;border-radius:8px;margin-top:8px;display:none;font-size:14px}
 .stats{display:flex;gap:8px;justify-content:center;margin:8px 0}
 .stats span{background:#fff;border:1px solid #eee;padding:6px 12px;border-radius:20px;font-size:13px}
-.mode{display:flex;gap:8px;justify-content:center;margin-bottom:8px}
-.mode button{border:1px solid #ddd;background:#fff;padding:7px 14px;border-radius:20px;cursor:pointer}
-.mode button.active{background:#4a2c14;color:#fff}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;border-top:1px solid #eee;padding-top:12px}
 .actions button{border:none;padding:7px 12px;border-radius:20px;font-size:13px;cursor:pointer;background:#f5f2ef}
 .actions button.active{background:#4a2c14;color:#fff}
@@ -55,26 +56,22 @@ body.admin .admin-only{display:block}
   <div id="userBox" class="user-box" style="display:none"><img id="userPic" src=""><span id="userName"></span><button class="btn" style="padding:5px 12px" onclick="logout()">Logout</button></div>
   <div class="admin-only">
     <div class="stats"><span>📝 <b id="totalPost">0</b> ಪೋಸ್ಟ್</span><span>💾 <b id="totalKB">0 KB</b> • Firebase Live</span></div>
-    <div class="mode"><button id="btnReader" class="active" onclick="setMode('reader')">👀 ಓದುಗ</button><button id="btnAdmin" onclick="askAdmin()">🔐 ಅಡ್ಮಿನ್</button></div>
-    <button class="btn-add" onclick="document.getElementById('newBox').scrollIntoView({behavior:'smooth'})">+ Add Page ➤</button>
+    <button class="btn-add" onclick="goToNew()">+ Add Page ➤</button>
   </div>
 </div>
-<div class="container">
+<div class="container" id="mainScroll">
   <div class="card admin-only" id="newBox"><h2>✍️ ಹೊಸ ಬರಹ ಬರೆ</h2><input id="title" placeholder="ಶೀರ್ಷಿಕೆ..."><textarea id="text" rows="4" placeholder="ಇಲ್ಲಿ ಬರೆ..."></textarea><input type="file" id="photo" accept="image/*" onchange="previewPhoto(event)"><div id="photoInfo"></div><img id="preview" class="preview"><div class="warn" id="dupWarn">⚠️ ಡೂಪ್ಲಿಕೇಟ್!</div><button class="btn" style="margin-top:10px" onclick="addPost()">ಪೋಸ್ಟ್ ಮಾಡು</button></div>
   <div id="posts"><p style="text-align:center;padding:20px">Loading... ✨</p></div>
 </div>
 <script>
-// ===== FIREBASE + GOOGLE - 2 ADMIN =====
 const firebaseConfig = { apiKey: "AIzaSyB2Kr-UwIWk47ja9qLmxAm0RDVL8lU-W1Q", authDomain: "rekha-baraha-81304.firebaseapp.com", projectId: "rekha-baraha-81304", storageBucket: "rekha-baraha-81304.firebasestorage.app", messagingSenderId: "1031019905193", appId: "1:1031019905193:web:84ecabd7cd4a31629569b8", measurementId: "G-LKCEVFCZ12" };
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 const ADMIN_EMAILS = ["manjulachandumanjulachandu@gmail.com", "mrekhamn@gmail.com"];
 const ADMIN_KEY = "REKHA-2026";
-
-// PHOTO CODE - CORRECT - NINNADE
 const PHOTO =
-"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19i" +
+"[STRIPPED 100 bytes]" +
 "Z2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2Nj" +
 "Y2NjY2NjY2P/wAARCAFCAUADASIAAhEBAxEB/8QAGwAAAgMBAQEAAAAAAAAAAAAAAQIAAwQFBgf/xAA6EAABBAEDAgQEBAUDBAMB" +
 "AAABAAIDESEEEjEFQSJRYXETMoGRBhQjoTNCYrHBJFJyNNHh8BU1Q3P/xAAYAQEBAQEBAAAAAAAAAAAAAAAAAQIDBP/EAB4RAQEB" +
@@ -182,13 +179,12 @@ const PHOTO =
 "UFxIHAJ4UURXG1f8L6rrdCAOmFi6kFfuooqjDIAJXgChuP8AdIFFERECoogbup3UUREVjeVFFFdjoZI1hFmiw2t3W/8A69/s7+yi" +
 "ix/r08f1eR0f/WAeYP8AZbO6iio//9k=";
 document.getElementById('bannerImg').src = "data:image/jpeg;base64," + PHOTO;
-
 let postsData=[], tempPhoto="", tempPhotoKB=0, isAdmin=false, tapCount=0, currentUser=null;
+function goToNew(){ document.getElementById('mainScroll').scrollTo({top:0,behavior:'smooth'}); }
 function tapTitle(){ tapCount++; if(tapCount>=3){ tapCount=0; askAdmin(); } setTimeout(()=>{ tapCount=0 }, 2000); }
-function setMode(m){ if(m==='reader'){isAdmin=false;document.body.classList.remove('admin');document.getElementById('btnReader').classList.add('active');document.getElementById('btnAdmin').classList.remove('active');render();}}
 function askAdmin(){
-  if(currentUser && ADMIN_EMAILS.includes(currentUser.email.toLowerCase())){ isAdmin=true; document.body.classList.add('admin'); document.getElementById('btnAdmin').classList.add('active'); document.getElementById('btnReader').classList.remove('active'); render(); return; }
-  let p=prompt("Admin Key ಹಾಕಿ:"); if(p===ADMIN_KEY){isAdmin=true;document.body.classList.add('admin');document.getElementById('btnAdmin').classList.add('active');document.getElementById('btnReader').classList.remove('active');render();} else if(p!==null) alert("ತಪ್ಪು Key!");
+  if(currentUser && ADMIN_EMAILS.includes(currentUser.email.toLowerCase())){ isAdmin=true; document.body.classList.add('admin'); render(); return; }
+  let p=prompt("Admin Key ಹಾಕಿ:"); if(p===ADMIN_KEY){isAdmin=true;document.body.classList.add('admin');render();} else if(p!==null) alert("ತಪ್ಪು Key!");
 }
 async function googleLogin(){ try{ await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }catch(e){ alert("Login Error: "+e.message); } }
 function logout(){ auth.signOut(); }
