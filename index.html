@@ -51,7 +51,6 @@ body.admin .admin-only{display:block}
   <h1 onclick="tapTitle()">ರೇಖಾ ಬರಹ .........</h1>
   <div class="banner"><img id="bannerImg" src="" alt="ರೇಖಾ ಬರಹ"></div>
   <div class="title2">✨ ರೇಖಾ ಬರಹ ......... ✨</div>
-  <!-- GOOGLE MAIL LOGIN - 2 ADMIN -->
   <div id="loginBox"><button class="btn-google" onclick="googleLogin()">🔵 Google Mail ನಿಂದ Login ಮಾಡಿ</button></div>
   <div id="userBox" class="user-box" style="display:none"><img id="userPic" src=""><span id="userName"></span><button class="btn" style="padding:5px 12px" onclick="logout()">Logout</button></div>
   <div class="admin-only">
@@ -65,7 +64,7 @@ body.admin .admin-only{display:block}
   <div id="posts"><p style="text-align:center;padding:20px">Loading... ✨</p></div>
 </div>
 <script>
-// ===== FIREBASE + GOOGLE MAIL LOGIN - 2 ADMIN =====
+// ===== FIREBASE + GOOGLE - 2 ADMIN =====
 const firebaseConfig = { apiKey: "AIzaSyB2Kr-UwIWk47ja9qLmxAm0RDVL8lU-W1Q", authDomain: "rekha-baraha-81304.firebaseapp.com", projectId: "rekha-baraha-81304", storageBucket: "rekha-baraha-81304.firebasestorage.app", messagingSenderId: "1031019905193", appId: "1:1031019905193:web:84ecabd7cd4a31629569b8", measurementId: "G-LKCEVFCZ12" };
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
@@ -73,9 +72,9 @@ const db = firebase.firestore();
 const ADMIN_EMAILS = ["manjulachandumanjulachandu@gmail.com", "mrekhamn@gmail.com"];
 const ADMIN_KEY = "REKHA-2026";
 
-// PHOTO - NINNADE
+// PHOTO CODE - CORRECT - NINNADE
 const PHOTO =
-"[STRIPPED 100 bytes]" +
+"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19i" +
 "Z2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2Nj" +
 "Y2NjY2NjY2P/wAARCAFCAUADASIAAhEBAxEB/8QAGwAAAgMBAQEAAAAAAAAAAAAAAQIAAwQFBgf/xAA6EAABBAEDAgQEBAUDBAMB" +
 "AAABAAIDESEEEjEFQSJRYXETMoGRBhQjoTNCYrHBJFJyNNHh8BU1Q3P/xAAYAQEBAQEBAAAAAAAAAAAAAAAAAQIDBP/EAB4RAQEB" +
@@ -201,7 +200,6 @@ auth.onAuthStateChanged(user=>{
     document.getElementById('userName').innerText=user.displayName||user.email;
     document.getElementById('userPic').src=user.photoURL||'';
     if(ADMIN_EMAILS.includes(user.email.toLowerCase())){ isAdmin=true; document.body.classList.add('admin'); }
-    else { alert("ನೀವು ಓದುಗರು! Admin ಅಲ್ಲ ದೊರೆ! 👀"); }
   } else {
     document.getElementById('loginBox').style.display='block';
     document.getElementById('userBox').style.display='none';
@@ -211,7 +209,7 @@ auth.onAuthStateChanged(user=>{
 });
 async function previewPhoto(e){ let f=e.target.files[0]; if(!f) return; let origKB=Math.round(f.size/1024); try{ let bitmap=await createImageBitmap(f); let maxW=1000; let scale=Math.min(1, maxW/bitmap.width); let canvas=document.createElement('canvas'); canvas.width=Math.round(bitmap.width*scale); canvas.height=Math.round(bitmap.height*scale); canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height); let blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.7)); tempPhotoKB=Math.round(blob.size/1024); let reader=new FileReader(); reader.onload=ev=>{ tempPhoto=ev.target.result; let p=document.getElementById('preview'); p.src=tempPhoto; p.style.display='block'; document.getElementById('photoInfo').innerText=`Original: ${origKB} KB -> Compress: ${tempPhotoKB} KB ✅`; }; reader.readAsDataURL(blob); }catch(err){ let r=new FileReader(); r.onload=ev=>{tempPhoto=ev.target.result; tempPhotoKB=origKB; let p=document.getElementById('preview'); p.src=tempPhoto; p.style.display='block';}; r.readAsDataURL(f); } }
 function updateStats(){ let el=document.getElementById('totalPost'); if(el) el.innerText=postsData.length; let kbEl=document.getElementById('totalKB'); if(kbEl) kbEl.innerText=postsData.reduce((s,p)=>s+(p.kb||0),0)+" KB"; }
-async function addPost(){ if(!isAdmin){ alert("Admin ಮಾತ್ರ ಪೋಸ್ಟ್ ಹಾಕಬಹುದು ದೊರೆ!"); return; } let title=document.getElementById('title').value, text=document.getElementById('text').value; if(!title && !text && !tempPhoto) return; let dup = postsData.some(p=>(p.title||'').trim().toLowerCase()===title.trim().toLowerCase() && (p.text||'').trim().toLowerCase()===text.trim().toLowerCase()); if(dup){ document.getElementById('dupWarn').style.display='block'; alert("⚠️ ಡೂಪ್ಲಿಕೇಟ್!"); return; } document.getElementById('dupWarn').style.display='none'; let kb=Math.round(new Blob([title+text]).size/1024)+tempPhotoKB; if(kb===0) kb=1; try{ await db.collection("posts").add({title:title, text:text, photo:tempPhoto, kb:kb, likes:0, likedBy:[], comments:[], author: currentUser? (currentUser.displayName||currentUser.email) : "ರೇಖಾ ಬರಹ", createdAt: firebase.firestore.FieldValue.serverTimestamp()}); document.getElementById('title').value=''; document.getElementById('text').value=''; document.getElementById('photo').value=''; document.getElementById('preview').style.display='none'; document.getElementById('photoInfo').innerText=''; tempPhoto=""; tempPhotoKB=0; alert("ಪೋಸ್ಟ್ ಆಯ್ತು ✅"); }catch(e){ alert("Firestore Error: "+e.message); } }
+async function addPost(){ if(!isAdmin){ alert("Admin ಮಾತ್ರ!"); return; } let title=document.getElementById('title').value, text=document.getElementById('text').value; if(!title && !text && !tempPhoto) return; let dup = postsData.some(p=>(p.title||'').trim().toLowerCase()===title.trim().toLowerCase() && (p.text||'').trim().toLowerCase()===text.trim().toLowerCase()); if(dup){ document.getElementById('dupWarn').style.display='block'; alert("⚠️ ಡೂಪ್ಲಿಕೇಟ್!"); return; } document.getElementById('dupWarn').style.display='none'; let kb=Math.round(new Blob([title+text]).size/1024)+tempPhotoKB; if(kb===0) kb=1; try{ await db.collection("posts").add({title:title, text:text, photo:tempPhoto, kb:kb, likes:0, likedBy:[], comments:[], author: currentUser? (currentUser.displayName||currentUser.email) : "ರೇಖಾ ಬರಹ", createdAt: firebase.firestore.FieldValue.serverTimestamp()}); document.getElementById('title').value=''; document.getElementById('text').value=''; document.getElementById('photo').value=''; document.getElementById('preview').style.display='none'; document.getElementById('photoInfo').innerText=''; tempPhoto=""; tempPhotoKB=0; alert("ಪೋಸ್ಟ್ ಆಯ್ತು ✅"); }catch(e){ alert("Firestore Error: "+e.message); } }
 db.collection("posts").orderBy("createdAt","desc").onSnapshot(snap=>{ postsData = snap.docs.map(d=>({id:d.id, ...d.data()})); render(); }, err=>{ document.getElementById('posts').innerHTML = "<p style='text-align:center;padding:20px;color:red'>Firestore Error: "+err.message+"</p>"; });
 function render(){ let box=document.getElementById('posts'); box.innerHTML=""; if(postsData.length===0){ box.innerHTML="<p style='text-align:center;padding:20px'>ಇನ್ನೂ ಪೋಸ್ಟ್ ಇಲ್ಲ ದೊರೆ! ✨</p>"; updateStats(); return; } postsData.forEach(p=>{ let d=document.createElement('div'); d.className='card'; let liked = currentUser && p.likedBy && p.likedBy.includes(currentUser.uid); let dateStr=""; try{ if(p.createdAt && p.createdAt.toDate) dateStr=p.createdAt.toDate().toLocaleString('en-IN'); }catch(e){} d.innerHTML=`<div class="time">${dateStr} • ${p.author||'ರೇಖಾ ಬರಹ .........'}</div><h2>${p.title||''}</h2><p>${p.text||''}</p>${p.photo?`<img src="${p.photo}" class="post-img" loading="lazy">`:``}<div class="actions"><button onclick="likePost('${p.id}')" class="${liked?'active':''}">❤️ ಲೈಕ್ (${p.likes||0})</button><button onclick="toggleCmt('${p.id}')">💬 ಕಾಮೆಂಟ್ (${(p.comments||[]).length})</button>${isAdmin && p.photo?`<button onclick="deletePhoto('${p.id}')">🗑️ ಫೋಟೋ ಡಿಲೀಟ್</button>`:``}${isAdmin?`<button onclick="deletePost('${p.id}')" style="color:#b00">🗑️ ಪೋಸ್ಟ್ ಡಿಲೀಟ್</button>`:``}</div><div class="comments" id="cmt-${p.id}"><div>${(p.comments||[]).map(c=>`<div>${typeof c==='string'?c:`<b>${c.name}:</b> ${c.text}`}</div>`).join('')}</div><div class="cmt-row"><input id="inp-${p.id}" placeholder="ಕಾಮೆಂಟ್ ಬರೆ..."><button class="btn" onclick="addComment('${p.id}')">ಕಳುಹಿಸು</button></div></div>`; box.appendChild(d); }); updateStats(); }
 async function likePost(id){ if(!currentUser){ alert("Google Login ಮಾಡಿ ದೊರೆ!"); return; } let p=postsData.find(x=>x.id===id); let likedBy=p.likedBy||[]; if(likedBy.includes(currentUser.uid)) likedBy=likedBy.filter(u=>u!==currentUser.uid); else likedBy.push(currentUser.uid); await db.collection("posts").doc(id).update({likedBy:likedBy, likes:likedBy.length}); }
