@@ -10,8 +10,9 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:Georgia,'Noto Sans Kannada',system-ui,sans-serif;background:#faf9f7;color:#222;height:100vh;overflow:hidden;display:flex;flex-direction:column}
-.top{flex-shrink:0;background:#faf9f7;max-width:620px;margin:0 auto;width:100%;padding:12px 16px 10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.06);z-index:10}
-.top h1{font-size:20px;font-weight:600;cursor:pointer;user-select:none}
+.top{flex-shrink:0;background:#faf9f7;max-width:620px;margin:0 auto;width:100%;padding:12px 16px 10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.06);z-index:10;position:relative}
+.top h1{font-size:20px;font-weight:600;cursor:pointer;user-select:none;padding-right:55px}
+.corner-photo{position:absolute;top:10px;right:12px;width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.2);cursor:pointer}
 .banner{width:100%;max-width:620px;margin:10px auto 6px;border-radius:12px;overflow:hidden;background:#fff}
 .banner img{width:100%;height:auto;max-height:280px;object-fit:contain;object-position:top;display:block}
 .title2{font-size:17px;margin:6px 0 8px}
@@ -19,7 +20,6 @@ body{font-family:Georgia,'Noto Sans Kannada',system-ui,sans-serif;background:#fa
 .container::-webkit-scrollbar{width:8px;display:block !important}
 .container::-webkit-scrollbar-track{background:#f0ebe6;border-radius:10px}
 .container::-webkit-scrollbar-thumb{background:#4a2c14;border-radius:10px}
-.container::-webkit-scrollbar-thumb:hover{background:#2a1a0a}
 .btn-add{background:#4a2c14;color:#fff;border:none;width:100%;padding:11px;border-radius:30px;font-size:16px;cursor:pointer}
 .btn-google{background:#fff;border:1px solid #ddd;padding:10px;border-radius:30px;width:100%;cursor:pointer;font-size:15px;margin-top:8px}
 .card{background:#fff;border-radius:10px;padding:20px;margin-bottom:18px;border:1px solid #eee}
@@ -50,6 +50,8 @@ body.admin .admin-only{display:block}
 <body>
 <div class="top">
   <h1 onclick="tapTitle()">ರೇಖಾ ಬರಹ .........</h1>
+  <!-- ಬಲಗಡೆ CORNER PHOTO - ಅಷ್ಟೇ! -->
+  <img id="cornerImg" class="corner-photo" src="" alt="Rekha">
   <div class="banner"><img id="bannerImg" src="" alt="ರೇಖಾ ಬರಹ"></div>
   <div class="title2">✨ ರೇಖಾ ಬರಹ ......... ✨</div>
   <div id="loginBox"><button class="btn-google" onclick="googleLogin()">🔵 Google Mail ನಿಂದ Login ಮಾಡಿ</button></div>
@@ -179,6 +181,7 @@ const PHOTO =
 "UFxIHAJ4UURXG1f8L6rrdCAOmFi6kFfuooqjDIAJXgChuP8AdIFFERECoogbup3UUREVjeVFFFdjoZI1hFmiw2t3W/8A69/s7+yi" +
 "ix/r08f1eR0f/WAeYP8AZbO6iio//9k=";
 document.getElementById('bannerImg').src = "data:image/jpeg;base64," + PHOTO;
+document.getElementById('cornerImg').src = "data:image/jpeg;base64," + PHOTO;
 let postsData=[], tempPhoto="", tempPhotoKB=0, isAdmin=false, tapCount=0, currentUser=null;
 function goToNew(){ document.getElementById('mainScroll').scrollTo({top:0,behavior:'smooth'}); }
 function tapTitle(){ tapCount++; if(tapCount>=3){ tapCount=0; askAdmin(); } setTimeout(()=>{ tapCount=0 }, 2000); }
