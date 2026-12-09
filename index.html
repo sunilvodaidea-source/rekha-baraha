@@ -4,16 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ರೇಖಾ ಬರಹ .......</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:Georgia,'Noto Sans Kannada',system-ui,sans-serif;background:#faf9f7;color:#222;height:100vh;overflow:hidden;display:flex;flex-direction:column}
-.top{position:static;flex-shrink:0;background:#faf9f7;max-width:620px;margin:0 auto;width:100%;padding:12px 16px 10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.06)}
-.top h1{font-size:20px;font-weight:600;cursor:pointer;user-select:none}
+.top{flex-shrink:0;background:#faf9f7;max-width:620px;margin:0 auto;width:100%;padding:12px 16px 10px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.06)}
+.top h1{font-size:20px;font-weight:600}
 .banner{width:100%;max-width:620px;margin:10px auto 6px;border-radius:12px;overflow:hidden;background:#fff}
-.banner img{width:100%;height:auto;max-height:300px;object-fit:contain;object-position:top;display:block}
+.banner img{width:100%;height:auto;max-height:300px;object-fit:contain;display:block}
 .title2{font-size:17px;margin:6px 0 8px}
 .container{max-width:620px;width:100%;margin:0 auto;padding:12px 16px 40px;flex:1;overflow-y:auto}
 .btn-add{background:#4a2c14;color:#fff;border:none;width:100%;padding:11px;border-radius:30px;font-size:16px;cursor:pointer}
+.btn-google{background:#fff;border:1px solid #ddd;padding:10px;border-radius:30px;width:100%;cursor:pointer;font-size:15px}
 .card{background:#fff;border-radius:10px;padding:20px;margin-bottom:18px;border:1px solid #eee}
 .time{font-size:13px;color:#888;margin-bottom:12px}
 .card h2{font-size:18px;line-height:1.5;margin-bottom:10px;font-weight:600}
@@ -24,9 +28,8 @@ input,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;m
 .warn{background:#fff3cd;color:#856404;padding:10px;border-radius:8px;margin-top:8px;display:none;font-size:14px}
 .stats{display:flex;gap:8px;justify-content:center;margin:8px 0}
 .stats span{background:#fff;border:1px solid #eee;padding:6px 12px;border-radius:20px;font-size:13px}
-.mode{display:flex;gap:8px;justify-content:center;margin-bottom:8px}
-.mode button{border:1px solid #ddd;background:#fff;padding:7px 14px;border-radius:20px;cursor:pointer}
-.mode button.active{background:#4a2c14;color:#fff}
+.user-box{display:flex;align-items:center;gap:8px;justify-content:center;margin:8px 0}
+.user-box img{width:28px;height:28px;border-radius:50%}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;border-top:1px solid #eee;padding-top:12px}
 .actions button{border:none;padding:7px 12px;border-radius:20px;font-size:13px;cursor:pointer;background:#f5f2ef}
 .actions button.active{background:#4a2c14;color:#fff}
@@ -41,54 +44,35 @@ body.admin .admin-only{display:block}
 </head>
 <body>
 <div class="top">
-  <h1 onclick="tapTitle()">ರೇಖಾ ಬರಹ .........</h1>
-  <!-- PHOTO CODE - BASE64 - INDEX OLAGE FIX -->
-  <div class="banner">
-    <img src="data:image/jpeg;base64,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" alt="ರೇಖಾ ಬರಹ">
-  </div>
+  <h1>ರೇಖಾ ಬರಹ .........</h1>
+  <div class="banner"><img src="data:image/jpeg;base64,[STRIPPED]" alt="ರೇಖಾ ಬರಹ"></div>
   <div class="title2">✨ ರೇಖಾ ಬರಹ ......... ✨</div>
-  <div class="admin-only">
-    <div class="stats"><span>📝 <b id="totalPost">0</b> ಪೋಸ್ಟ್</span><span>💾 <b id="totalKB">0 KB</b></span></div>
-    <div class="mode">
-      <button id="btnReader" class="active" onclick="setMode('reader')">👀 ಓದುಗ</button>
-      <button id="btnAdmin" onclick="askAdmin()">🔐 ಅಡ್ಮಿನ್</button>
-    </div>
-    <button class="btn-add" onclick="goToNew()">+ Add Page ➤</button>
-  </div>
+  <div id="loginBox"><button class="btn-google" onclick="googleLogin()">🔵 Google ನಿಂದ Login ಮಾಡಿ</button></div>
+  <div id="userBox" class="user-box" style="display:none"><img id="userPic" src=""><span id="userName"></span><button class="btn" style="padding:5px 12px" onclick="logout()">Logout</button></div>
+  <div class="admin-only"><div class="stats"><span>📝 <b id="totalPost">0</b> ಪೋಸ್ಟ್</span><span>💾 Firebase Live</span></div><button class="btn-add" onclick="goToNew()">+ Add Page ➤</button></div>
 </div>
 <div class="container" id="mainScroll">
-  <div class="card admin-only" id="newBox">
-    <h2>✍️ ಹೊಸ ಬರಹ ಬರೆ</h2>
-    <input id="title" placeholder="ಶೀರ್ಷಿಕೆ...">
-    <textarea id="text" rows="4" placeholder="ಇಲ್ಲಿ ಬರೆ..."></textarea>
-    <input type="file" id="photo" accept="image/*" onchange="previewPhoto(event)">
-    <div id="photoInfo"></div>
-    <img id="preview" class="preview">
-    <div class="warn" id="dupWarn">⚠️ ಡೂಪ್ಲಿಕೇಟ್!</div>
-    <button class="btn" style="margin-top:10px" onclick="addPost()">ಪೋಸ್ಟ್ ಮಾಡು</button>
-  </div>
-  <div id="posts"></div>
+  <div class="card admin-only" id="newBox"><h2>✍️ ಹೊಸ ಬರಹ ಬರೆ</h2><input id="title" placeholder="ಶೀರ್ಷಿಕೆ..."><textarea id="text" rows="4" placeholder="ಇಲ್ಲಿ ಬರೆ..."></textarea><input type="file" id="photo" accept="image/*" onchange="previewPhoto(event)"><div id="photoInfo"></div><img id="preview" class="preview"><div class="warn" id="dupWarn">⚠️ ಡೂಪ್ಲಿಕೇಟ್!</div><button class="btn" style="margin-top:10px" onclick="addPost()">ಪೋಸ್ಟ್ ಮಾಡು</button></div>
+  <div id="posts"><p style="text-align:center;padding:20px">Loading... ✨</p></div>
 </div>
- try {
-    for (const sub of ["likes","comments"]) {
-      const snap = await getDocs(collection(db,"posts",postId,sub));
-      for (const item of snap.docs) {
-        await deleteDoc(item.ref);
-      }
-    }
-
-    await deleteDoc(doc(db,"posts",postId));
-  } catch(error) {
-    alert("ಪೋಸ್ಟ್ ಅಳಿಸಲಾಗಲಿಲ್ಲ: " + error.message);
-  }
-}
-
-window.addEventListener("beforeunload",() => {
-  if (postsUnsubscribe) postsUnsubscribe();
-  for (const unsubs of postListeners.values()) {
-    unsubs.forEach(fn => fn());
-  }
-});
+<script>
+const firebaseConfig={apiKey:"AIzaSyB2Kr-UwIWk47ja9qLmxAm0RDVL8lU-W1Q",authDomain:"rekha-baraha-81304.firebaseapp.com",projectId:"rekha-baraha-81304",storageBucket:"rekha-baraha-81304.firebasestorage.app",messagingSenderId:"1031019905193",appId:"1:1031019905193:web:84ecabd7cd4a31629569b8",measurementId:"G-LKCEVFCZ12"};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(); const db=firebase.firestore();
+const ADMIN_EMAIL="manjulachandumanjulachandu@gmail.com";
+let postsData=[],tempPhoto="",tempPhotoKB=0,currentUser=null,isAdmin=false;
+function goToNew(){document.getElementById('mainScroll').scrollTo({top:0,behavior:'smooth'});}
+async function googleLogin(){try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());}catch(e){alert("Login Error: "+e.message);}}
+function logout(){auth.signOut();}
+auth.onAuthStateChanged(user=>{currentUser=user; if(user){document.getElementById('loginBox').style.display='none'; document.getElementById('userBox').style.display='flex'; document.getElementById('userName').innerText=user.displayName||user.email; document.getElementById('userPic').src=user.photoURL||''; if(user.email===ADMIN_EMAIL){isAdmin=true; document.body.classList.add('admin');}}else{document.getElementById('loginBox').style.display='block'; document.getElementById('userBox').style.display='none'; document.body.classList.remove('admin'); isAdmin=false;} render();});
+async function previewPhoto(e){let f=e.target.files[0]; if(!f) return; let origKB=Math.round(f.size/1024); try{let b=await createImageBitmap(f); let s=Math.min(1,1000/b.width); let c=document.createElement('canvas'); c.width=Math.round(b.width*s); c.height=Math.round(b.height*s); c.getContext('2d').drawImage(b,0,0,c.width,c.height); let blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.7)); tempPhotoKB=Math.round(blob.size/1024); let r=new FileReader(); r.onload=ev=>{tempPhoto=ev.target.result; let p=document.getElementById('preview'); p.src=tempPhoto; p.style.display='block'; document.getElementById('photoInfo').innerText=`Original: ${origKB} KB -> Compress: ${tempPhotoKB} KB ✅`;}; r.readAsDataURL(blob);}catch(err){let r=new FileReader(); r.onload=ev=>{tempPhoto=ev.target.result; tempPhotoKB=origKB; let p=document.getElementById('preview'); p.src=tempPhoto; p.style.display='block';}; r.readAsDataURL(f);}}
+async function addPost(){if(!isAdmin){alert("Admin ಮಾತ್ರ ಪೋಸ್ಟ್ ಹಾಕಬಹುದು ದೊರೆ!"); return;} let title=document.getElementById('title').value.trim(), text=document.getElementById('text').value.trim(); if(!title && !text && !tempPhoto){alert("ಶೀರ್ಷಿಕೆ ಅಥವಾ ಬರಹ ಬರೆ ದೊರೆ!"); return;} let dup=postsData.some(p=>(p.title||'').trim().toLowerCase()===title.toLowerCase() && (p.text||'').trim().toLowerCase()===text.toLowerCase()); if(dup){document.getElementById('dupWarn').style.display='block'; alert("⚠️ ಡೂಪ್ಲಿಕೇಟ್!"); return;} document.getElementById('dupWarn').style.display='none'; try{await db.collection("posts").add({title:title||"ಶೀರ್ಷಿಕೆ ಇಲ್ಲ",text:text,photo:tempPhoto,likes:0,likedBy:[],comments:[],author:currentUser.displayName||currentUser.email,createdAt:firebase.firestore.FieldValue.serverTimestamp()}); document.getElementById('title').value=''; document.getElementById('text').value=''; document.getElementById('photo').value=''; document.getElementById('preview').style.display='none'; document.getElementById('photoInfo').innerText=''; tempPhoto=""; tempPhotoKB=0; alert("ಪೋಸ್ಟ್ ಆಯ್ತು ✅");}catch(e){alert("Firestore Error: "+e.message);}}
+db.collection("posts").orderBy("createdAt","desc").onSnapshot(snap=>{postsData=snap.docs.map(d=>({id:d.id,...d.data()})); let el=document.getElementById('totalPost'); if(el) el.innerText=postsData.length; render();},err=>{document.getElementById('posts').innerHTML="<p style='text-align:center;padding:20px;color:red'>Firestore Error: "+err.message+"<br>Firestore Database Create ಮಾಡಿದ್ದೀಯಾ ದೊರೆ? Rules Test Mode ನಲ್ಲಿ ಇದ್ಯಾ?</p>";});
+function render(){let box=document.getElementById('posts'); box.innerHTML=""; if(postsData.length===0){box.innerHTML="<p style='text-align:center;padding:20px'>ಇನ್ನೂ ಪೋಸ್ಟ್ ಇಲ್ಲ ದೊರೆ! ✨ Admin Login ಮಾಡಿ ಪೋಸ್ಟ್ ಹಾಕು!</p>"; return;} postsData.forEach(p=>{let d=document.createElement('div'); d.className='card'; let liked=currentUser && p.likedBy && p.likedBy.includes(currentUser.uid); let dateStr=""; try{if(p.createdAt && p.createdAt.toDate) dateStr=p.createdAt.toDate().toLocaleString('en-IN');}catch(e){} d.innerHTML=`<div class="time">${dateStr} • ${p.author||'ರೇಖಾ ಬರಹ .........'}</div><h2>${p.title||''}</h2><p>${p.text||''}</p>${p.photo?`<img src="${p.photo}" class="post-img" loading="lazy">`:``}<div class="actions"><button onclick="likePost('${p.id}')" class="${liked?'active':''}">❤️ ಲೈಕ್ (${p.likes||0})</button><button onclick="toggleCmt('${p.id}')">💬 ಕಾಮೆಂಟ್ (${(p.comments||[]).length})</button>${isAdmin?`<button onclick="deletePost('${p.id}')" style="color:#b00">🗑️ ಡಿಲೀಟ್</button>`:``}</div><div class="comments" id="cmt-${p.id}"><div>${(p.comments||[]).map(c=>`<div><b>${c.name}:</b> ${c.text}</div>`).join('')}</div><div class="cmt-row"><input id="inp-${p.id}" placeholder="ಕಾಮೆಂಟ್ ಬರೆ..."><button class="btn" onclick="addComment('${p.id}')">ಕಳುಹಿಸು</button></div></div>`; box.appendChild(d);});}
+async function likePost(id){if(!currentUser){alert("Login ಮಾಡಿ ದೊರೆ!"); return;} let p=postsData.find(x=>x.id===id); let likedBy=p.likedBy||[]; if(likedBy.includes(currentUser.uid)){likedBy=likedBy.filter(u=>u!==currentUser.uid);}else{likedBy.push(currentUser.uid);} await db.collection("posts").doc(id).update({likedBy:likedBy,likes:likedBy.length});}
+function toggleCmt(id){let el=document.getElementById('cmt-'+id); el.style.display=el.style.display==='block'?'none':'block';}
+async function addComment(id){if(!currentUser){alert("Login ಮಾಡಿ ದೊರೆ!"); return;} let inp=document.getElementById('inp-'+id); if(!inp.value) return; let p=postsData.find(x=>x.id===id); let comments=p.comments||[]; comments.push({name:currentUser.displayName||currentUser.email,text:inp.value}); await db.collection("posts").doc(id).update({comments:comments}); inp.value='';}
+async function deletePost(id){if(!confirm("ಡಿಲೀಟ್ ಮಾಡ್ಲಾ?")) return; await db.collection("posts").doc(id).delete();}
 </script>
 </body>
-</html>
+</html>ಒಂದೇ Attempt ಗೆ ಆಗ್ಬೇಕು ಅಂದ್ರೆ, Firebase ನಲ್ಲಿ ಈ 2 
