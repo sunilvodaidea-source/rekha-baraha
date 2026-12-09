@@ -46,28 +46,10 @@ body.admin .admin-only{display:block}
 .container::-webkit-scrollbar-track{background:#f0ebe6;border-radius:10px}
 .container::-webkit-scrollbar-thumb{background:#4a2c14;border-radius:10px}
 @media(max-width:480px){.top h1{font-size:21px}.corner-photo{width:56px;height:56px;flex-basis:56px}#newBox{margin:8px auto 4px;padding:14px}.container{padding:10px 12px 28px}}
-  
-/* Admin Login ನಲ್ಲಿ ಸಂಪೂರ್ಣ ಪುಟ Scroll ಆಗಲಿ */
-body.admin {
-  height: auto;
-  min-height: 100vh;
-  min-height: 100dvh;
-  overflow-x: hidden;
-  overflow-y: auto;
-  display: block;
-}
-
-body.admin .top,
-body.admin .top-controls,
-body.admin #newBox,
-body.admin .container {
-  flex: none;
-}
-
-body.admin .container {
-  overflow: visible;
-  height: auto;
-}
+/* Admin login ನಲ್ಲಿ ಸಂಪೂರ್ಣ ಪುಟ scroll ಆಗಲಿ */
+body.admin{height:auto;min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto;display:block}
+body.admin .top,body.admin .top-controls,body.admin #newBox,body.admin .container{flex:none}
+body.admin .container{overflow:visible;height:auto}
 
 </style>
 </head>
@@ -78,7 +60,7 @@ body.admin .container {
   <img id="cornerImg" class="corner-photo" src="" alt="Rekha">
 </div>
 <div class="top-controls">
-  <div id="loginBox"><button class="btn-google" onclick="googleLogin()">ಒಂದು ಪಯಣ </button></div>
+  <div id="loginBox"><button class="btn-google" onclick="googleLogin()">🔐 Admin Login</button></div>
   <div id="userBox" class="user-box" style="display:none"><img id="userPic" src=""><span id="userName"></span><button class="btn" style="padding:5px 12px" onclick="logout()">Logout</button></div>
   <div class="admin-only">
     <div class="stats"><span>📝 <b id="totalPost">0</b> ಪೋಸ್ಟ್</span><span>💾 <b id="totalKB">0 KB</b> • Firebase Live</span></div>
@@ -209,20 +191,21 @@ let postsData=[], tempPhoto="", tempPhotoKB=0, isAdmin=false, currentUser=null;
 function goToNew(){ const field=document.getElementById('title'); if(field){ field.focus({preventScroll:true}); field.scrollIntoView({behavior:'smooth',block:'nearest'}); } }
 async function googleLogin(){ try{ await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }catch(e){ alert("Login Error: "+e.message); } }
 function logout(){ auth.signOut(); }
-auth.onAuthStateChanged(user=>{
-  currentUser=user;
-  if(user){
-    document.getElementById('loginBox').style.display='none';
-    document.getElementById('userBox').style.display='flex';
-    document.getElementById('userName').innerText=user.displayName||user.email;
-    document.getElementById('userPic').src=user.photoURL||'';
-    isAdmin = !!(user.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
-    document.body.classList.toggle('admin', isAdmin);
-  } else {
-    document.getElementById('loginBox').style.display='block';
-    document.getElementById('userBox').style.display='none';
-    document.body.classList.remove('admin'); isAdmin=false;
+auth.onAuthStateChanged(async user=>{
+  // Visitor ಆಗಿದ್ದರೆ Google Login ಬೇಡ; ಸ್ವಯಂಚಾಲಿತ Anonymous Login.
+  if(!user){
+    try{ await auth.signInAnonymously(); }
+    catch(e){ console.error('Anonymous Login Error:',e); }
+    return;
   }
+  currentUser=user;
+  isAdmin = !!(!user.isAnonymous && user.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
+  document.body.classList.toggle('admin', isAdmin);
+  // Anonymous ಓದುಗರಿಗೆ Google Login ಕಡ್ಡಾಯವಿಲ್ಲ; ಬಟನ್ Admin Login‌ಗೆ ಉಳಿಯುತ್ತದೆ.
+  document.getElementById('loginBox').style.display=user.isAnonymous?'block':'none';
+  document.getElementById('userBox').style.display=user.isAnonymous?'none':'flex';
+  document.getElementById('userName').innerText=user.displayName||user.email||'ಓದುಗ';
+  document.getElementById('userPic').src=user.photoURL||'';
   render();
 });
 async function previewPhoto(e){ let f=e.target.files[0]; if(!f) return; let origKB=Math.round(f.size/1024); try{ let bitmap=await createImageBitmap(f); let maxW=1000; let scale=Math.min(1, maxW/bitmap.width); let canvas=document.createElement('canvas'); canvas.width=Math.round(bitmap.width*scale); canvas.height=Math.round(bitmap.height*scale); canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height); let blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.7)); tempPhotoKB=Math.round(blob.size/1024); let reader=new FileReader(); reader.onload=ev=>{ tempPhoto=ev.target.result; let p=document.getElementById('preview'); p.src=tempPhoto; p.style.display='block'; document.getElementById('photoInfo').innerText=`Original: ${origKB} KB -> Compress: ${tempPhotoKB} KB ✅`; }; reader.readAsDataURL(blob); }catch(err){ let r=new FileReader(); r.onload=ev=>{tempPhoto=ev.target.result; tempPhotoKB=origKB; let p=document.getElementById('preview'); p.src=tempPhoto; p.style.display='block';}; r.readAsDataURL(f); } }
@@ -230,9 +213,9 @@ function updateStats(){ let el=document.getElementById('totalPost'); if(el) el.i
 async function addPost(){ if(!isAdmin){ alert("Admin ಮಾತ್ರ!"); return; } let title=document.getElementById('title').value, text=document.getElementById('text').value; if(!title && !text && !tempPhoto) return; let dup = postsData.some(p=>(p.title||'').trim().toLowerCase()===title.trim().toLowerCase() && (p.text||'').trim().toLowerCase()===text.trim().toLowerCase()); if(dup){ document.getElementById('dupWarn').style.display='block'; alert("⚠️ ಡೂಪ್ಲಿಕೇಟ್!"); return; } document.getElementById('dupWarn').style.display='none'; let kb=Math.round(new Blob([title+text]).size/1024)+tempPhotoKB; if(kb===0) kb=1; try{ await db.collection("posts").add({title:title, text:text, photo:tempPhoto, kb:kb, likes:0, likedBy:[], comments:[], author: currentUser? (currentUser.displayName||currentUser.email) : "ರೇಖಾ ಬರಹ", createdAt: firebase.firestore.FieldValue.serverTimestamp()}); document.getElementById('title').value=''; document.getElementById('text').value=''; document.getElementById('photo').value=''; document.getElementById('preview').style.display='none'; document.getElementById('photoInfo').innerText=''; tempPhoto=""; tempPhotoKB=0; alert("ಪೋಸ್ಟ್ ಆಯ್ತು ✅"); }catch(e){ alert("Firestore Error: "+e.message); } }
 db.collection("posts").orderBy("createdAt","desc").onSnapshot(snap=>{ postsData = snap.docs.map(d=>({id:d.id, ...d.data()})); render(); }, err=>{ document.getElementById('posts').innerHTML = "<p style='text-align:center;padding:20px;color:red'>Firestore Error: "+err.message+"</p>"; });
 function render(){ let box=document.getElementById('posts'); box.innerHTML=""; if(postsData.length===0){ box.innerHTML="<p style='text-align:center;padding:20px'>ಯಾವುದೂ ಪೋಸ್ಟ್ ಇಲ್ಲ ! ✨</p>"; updateStats(); return; } postsData.forEach(p=>{ let d=document.createElement('div'); d.className='card'; let liked = currentUser && p.likedBy && p.likedBy.includes(currentUser.uid); let dateStr=""; try{ if(p.createdAt && p.createdAt.toDate) dateStr=p.createdAt.toDate().toLocaleString('en-IN'); }catch(e){} d.innerHTML=`<div class="time">${dateStr} • ${p.author||'ರೇಖಾ ಬರಹ .........'}</div><h2>${p.title||''}</h2><p>${p.text||''}</p>${p.photo?`<img src="${p.photo}" class="post-img" loading="lazy">`:``}<div class="actions"><button onclick="likePost('${p.id}')" class="${liked?'active':''}">❤️ ಲೈಕ್ (${p.likes||0})</button><button onclick="toggleCmt('${p.id}')">💬 ಕಾಮೆಂಟ್ (${(p.comments||[]).length})</button>${isAdmin && p.photo?`<button onclick="deletePhoto('${p.id}')">🗑️ ಫೋಟೋ ಡಿಲೀಟ್</button>`:``}${isAdmin?`<button onclick="deletePost('${p.id}')" style="color:#b00">🗑️ ಪೋಸ್ಟ್ ಡಿಲೀಟ್</button>`:``}</div><div class="comments" id="cmt-${p.id}"><div>${(p.comments||[]).map(c=>`<div>${typeof c==='string'?c:`<b>${c.name}:</b> ${c.text}`}</div>`).join('')}</div><div class="cmt-row"><input id="inp-${p.id}" placeholder="ಕಾಮೆಂಟ್ ಬರೆ..."><button class="btn" onclick="addComment('${p.id}')">ಕಳುಹಿಸು</button></div></div>`; box.appendChild(d); }); updateStats(); }
-async function likePost(id){ if(!currentUser){ alert("Google Login ಮಾಡಿ !"); return; } let p=postsData.find(x=>x.id===id); let likedBy=p.likedBy||[]; if(likedBy.includes(currentUser.uid)) likedBy=likedBy.filter(u=>u!==currentUser.uid); else likedBy.push(currentUser.uid); await db.collection("posts").doc(id).update({likedBy:likedBy, likes:likedBy.length}); }
+async function likePost(id){ try{ if(!currentUser){ await auth.signInAnonymously(); return; } let p=postsData.find(x=>x.id===id); if(!p)return; let likedBy=p.likedBy||[]; if(likedBy.includes(currentUser.uid)) likedBy=likedBy.filter(u=>u!==currentUser.uid); else likedBy.push(currentUser.uid); await db.collection("posts").doc(id).update({likedBy:likedBy, likes:likedBy.length}); }catch(e){ alert("Like ಆಗಲಿಲ್ಲ: "+e.message); } }
 function toggleCmt(id){ let el=document.getElementById('cmt-'+id); el.style.display=el.style.display==='block'?'none':'block'; }
-async function addComment(id){ if(!currentUser){ alert("Google Login ಮಾಡಿ !"); return; } let inp=document.getElementById('inp-'+id); if(!inp.value) return; let p=postsData.find(x=>x.id===id); let comments=p.comments||[]; comments.push({name: currentUser.displayName||currentUser.email, text: inp.value}); await db.collection("posts").doc(id).update({comments:comments}); inp.value=''; }
+async function addComment(id){ try{ if(!currentUser){ await auth.signInAnonymously(); return; } let inp=document.getElementById('inp-'+id); if(!inp.value.trim()) return; let p=postsData.find(x=>x.id===id); if(!p)return; let comments=p.comments||[]; comments.push({name: currentUser.isAnonymous?'ಓದುಗ':(currentUser.displayName||currentUser.email||'ಓದುಗ'), text: inp.value.trim()}); await db.collection("posts").doc(id).update({comments:comments}); inp.value=''; }catch(e){ alert("Comment ಆಗಲಿಲ್ಲ: "+e.message); } }
 async function deletePhoto(id){ let p=postsData.find(x=>x.id===id); await db.collection("posts").doc(id).update({photo:"", kb: Math.round(new Blob([p.title+p.text]).size/1024)||1}); }
 async function deletePost(id){ if(!confirm("ಡಿಲೀಟ್ ಮಾಡ್ಲಾ?")) return; await db.collection("posts").doc(id).delete(); }
 </script>
