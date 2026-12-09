@@ -190,10 +190,27 @@ document.getElementById('cornerImg').src = "data:image/jpeg;base64," + PHOTO;
 let postsData=[], tempPhoto="", tempPhotoKB=0, isAdmin=false, currentUser=null;
 function goToNew(){ const field=document.getElementById('title'); if(field){ field.focus({preventScroll:true}); field.scrollIntoView({behavior:'smooth',block:'nearest'}); } }
 async function googleLogin(){ try{ await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }catch(e){ alert("Login Error: "+e.message); } }
-function logout(){ auth.signOut(); }
+async function logout(){
+  try {
+    await auth.signOut();
+    // Logout ಆದ ತಕ್ಷಣ Admin UI ಮರೆಮಾಡಿ; ಓದುಗರಿಗೆ Anonymous Login ಮುಂದುವರಿಯುತ್ತದೆ.
+    currentUser = null;
+    isAdmin = false;
+    document.body.classList.remove('admin');
+    document.getElementById('userBox').style.display = 'none';
+    document.getElementById('loginBox').style.display = 'block';
+  } catch(e) {
+    alert('Logout Error: ' + e.message);
+  }
+}
 auth.onAuthStateChanged(async user=>{
-  // Visitor ಆಗಿದ್ದರೆ Google Login ಬೇಡ; ಸ್ವಯಂಚಾಲಿತ Anonymous Login.
+  // Logout ನಂತರ user null ಆಗುತ್ತದೆ; ಮೊದಲು Admin UI ಮರೆಮಾಡಿ.
   if(!user){
+    currentUser = null;
+    isAdmin = false;
+    document.body.classList.remove('admin');
+    document.getElementById('userBox').style.display = 'none';
+    document.getElementById('loginBox').style.display = 'block';
     try{ await auth.signInAnonymously(); }
     catch(e){ console.error('Anonymous Login Error:',e); }
     return;
