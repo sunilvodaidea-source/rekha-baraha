@@ -233,7 +233,7 @@ function render(){ let box=document.getElementById('posts'); box.innerHTML=""; i
 async function likePost(id){ try{ if(!currentUser){ await auth.signInAnonymously(); return; } let p=postsData.find(x=>x.id===id); if(!p)return; let likedBy=p.likedBy||[]; if(likedBy.includes(currentUser.uid)) likedBy=likedBy.filter(u=>u!==currentUser.uid); else likedBy.push(currentUser.uid); await db.collection("posts").doc(id).update({likedBy:likedBy, likes:likedBy.length}); }catch(e){ alert("Like ಆಗಲಿಲ್ಲ: "+e.message); } }
 function toggleCmt(id){ let el=document.getElementById('cmt-'+id); el.style.display=el.style.display==='block'?'none':'block'; }
 async function addComment(id){ try{ if(!currentUser){ await auth.signInAnonymously(); return; } let inp=document.getElementById('inp-'+id); if(!inp.value.trim()) return; let p=postsData.find(x=>x.id===id); if(!p)return; let comments=p.comments||[]; comments.push({name: currentUser.isAnonymous?'ಓದುಗ':(currentUser.displayName||currentUser.email||'ಓದುಗ'), text: inp.value.trim()}); await db.collection("posts").doc(id).update({comments:comments}); inp.value=''; }catch(e){ alert("Comment ಆಗಲಿಲ್ಲ: "+e.message); } }
-async function deletePhoto(id)async function addMegaLinkPost(id){
+async function addMegaLinkPost(id){
   if(!isAdmin){
     alert("Admin ಮಾತ್ರ!");
     return;
