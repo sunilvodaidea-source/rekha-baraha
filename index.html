@@ -319,7 +319,20 @@ async function addMegaLinkPost(id){
     alert("MEGA Error: " + e.message);
   }
 }
-  { let p=postsData.find(x=>x.id===id); await db.collection("posts").doc(id).update({photo:"", kb: Math.round(new Blob([p.title+p.text]).size/1024)||1}); }
+  async function deletePhoto(id){
+  let p = postsData.find(x => x.id === id);
+  if(!p) return;
+
+  try{
+    await db.collection("posts").doc(id).update({
+      photo: "",
+      kb: Math.round(new Blob([p.title + p.text]).size / 1024) || 1
+    });
+    alert("ಫೋಟೋ ಡಿಲೀಟ್ ಆಯಿತು ✅");
+  }catch(e){
+    alert("Error: " + e.message);
+  }
+}
 async function deletePost(id){ if(!confirm("ಡಿಲೀಟ್ ಮಾಡ್ಲಾ?")) return; await db.collection("posts").doc(id).delete(); }
 </script>
 </body>
