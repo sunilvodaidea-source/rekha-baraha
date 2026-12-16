@@ -233,7 +233,93 @@ function render(){ let box=document.getElementById('posts'); box.innerHTML=""; i
 async function likePost(id){ try{ if(!currentUser){ await auth.signInAnonymously(); return; } let p=postsData.find(x=>x.id===id); if(!p)return; let likedBy=p.likedBy||[]; if(likedBy.includes(currentUser.uid)) likedBy=likedBy.filter(u=>u!==currentUser.uid); else likedBy.push(currentUser.uid); await db.collection("posts").doc(id).update({likedBy:likedBy, likes:likedBy.length}); }catch(e){ alert("Like ಆಗಲಿಲ್ಲ: "+e.message); } }
 function toggleCmt(id){ let el=document.getElementById('cmt-'+id); el.style.display=el.style.display==='block'?'none':'block'; }
 async function addComment(id){ try{ if(!currentUser){ await auth.signInAnonymously(); return; } let inp=document.getElementById('inp-'+id); if(!inp.value.trim()) return; let p=postsData.find(x=>x.id===id); if(!p)return; let comments=p.comments||[]; comments.push({name: currentUser.isAnonymous?'ಓದುಗ':(currentUser.displayName||currentUser.email||'ಓದುಗ'), text: inp.value.trim()}); await db.collection("posts").doc(id).update({comments:comments}); inp.value=''; }catch(e){ alert("Comment ಆಗಲಿಲ್ಲ: "+e.message); } }
-async function deletePhoto(id){ let p=postsData.find(x=>x.id===id); await db.collection("posts").doc(id).update({photo:"", kb: Math.round(new Blob([p.title+p.text]).size/1024)||1}); }
+async function deletePhoto(id)async function addMegaLinkPost(id){
+  if(!isAdmin){
+    alert("Admin ಮಾತ್ರ!");
+    return;
+  }
+
+  let url = prompt("MEGA Image Link ಹಾಕಿ:");
+  if(!url || !url.trim()) return;
+
+  if(!url.includes("mega.nz")){
+    alert("ಸರಿಯಾದ MEGA ಲಿಂಕ್ ಹಾಕಿ!");
+    return;
+  }
+
+  try{
+    alert("MEGA ಲಿಂಕ್ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...");
+
+    if(!window.mega || !window.mega.File){
+      throw new Error("MEGA Library ಲೋಡ್ ಆಗಿಲ್ಲ. ಪುಟವನ್ನು Refresh ಮಾಡಿ.");
+    }
+
+    let file = window.mega.File.fromURL(url.trim());
+    await file.loadAttributes();
+
+    if(!file.name || !/\.(jpg|jpeg|png|webp)$/i.test(file.name)){
+      throw new Error("ಚಿತ್ರದ JPG, PNG ಅಥವಾ WEBP ಲಿಂಕ್ ಬಳಸಿ.");
+    }
+
+    let buffer = await file.downloadBuffer();
+
+    if(buffer.byteLength > 20 * 1024 * 1024){
+      throw new Error("ಚಿತ್ರ 20 MB ಗಿಂತ ದೊಡ್ಡದಾಗಿದೆ.");
+    }
+
+    let blob = new Blob([buffer]);
+    let bitmap = await createImageBitmap(blob);
+
+    let scale = Math.min(1, 900 / bitmap.width);
+    let canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+
+    canvas.getContext("2d").drawImage(
+      bitmap, 0, 0, canvas.width, canvas.height
+    );
+
+    let compressed = await new Promise(resolve =>
+      canvas.toBlob(resolve, "image/jpeg", 0.65)
+    );
+
+    if(!compressed) throw new Error("ಚಿತ್ರ Compress ಆಗಲಿಲ್ಲ.");
+
+    if(compressed.size > 450 * 1024){
+      throw new Error("Compress ಮಾಡಿದರೂ ಚಿತ್ರ 450 KB ಮೀರಿದೆ.");
+    }
+
+    let reader = new FileReader();
+
+    reader.onload = async function(){
+      try{
+        let photoData = reader.result;
+        let p = postsData.find(x => x.id === id);
+        if(!p) throw new Error("ಪೋಸ್ಟ್ ಸಿಗಲಿಲ್ಲ.");
+
+        let oldKB = p.kb || 0;
+        let newKB = Math.round(compressed.size / 1024);
+
+        await db.collection("posts").doc(id).update({
+          photo: photoData,
+          kb: oldKB + newKB
+        });
+
+        alert("ಚಿತ್ರ ಯಶಸ್ವಿಯಾಗಿ ಸೇರಿಸಲಾಗಿದೆ! ✅");
+      }catch(e){
+        alert("Firestore Error: " + e.message);
+      }
+    };
+
+    reader.onerror = () => alert("ಚಿತ್ರ ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.");
+    reader.readAsDataURL(compressed);
+
+  }catch(e){
+    console.error("MEGA Error:", e);
+    alert("MEGA Error: " + e.message);
+  }
+}
+  { let p=postsData.find(x=>x.id===id); await db.collection("posts").doc(id).update({photo:"", kb: Math.round(new Blob([p.title+p.text]).size/1024)||1}); }
 async function deletePost(id){ if(!confirm("ಡಿಲೀಟ್ ಮಾಡ್ಲಾ?")) return; await db.collection("posts").doc(id).delete(); }
 </script>
 </body>
